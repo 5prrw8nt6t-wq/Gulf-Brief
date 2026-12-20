@@ -1,0 +1,80 @@
+{
+  "_readme": [
+    "Figures that no free machine-readable source publishes. Each is passed straight",
+    "through to the site with its own as-of date and official link, and is shown as",
+    "'awaiting' until you fill it in. Nothing here is ever estimated by the build.",
+    "Update these when the Ministry of Finance publishes its monthly bulletin or a",
+    "rating agency acts — the daily job will flag such stories in the brief."
+  ],
+  "manual_indicators": [
+    {
+      "key": "sovereign_rating_fitch",
+      "label": "Sovereign rating — Fitch",
+      "label_ar": "التصنيف السيادي — فيتش",
+      "kind": "text",
+      "value": null,
+      "as_of": null,
+      "outlook": null,
+      "attribution": "Fitch Ratings",
+      "url": "https://www.fitchratings.com/entity/oman-90873166"
+    },
+    {
+      "key": "sovereign_rating_moodys",
+      "label": "Sovereign rating — Moody's",
+      "label_ar": "التصنيف السيادي — موديز",
+      "kind": "text",
+      "value": null,
+      "as_of": null,
+      "outlook": null,
+      "attribution": "Moody's Ratings",
+      "url": "https://www.moodys.com/credit-ratings/Oman-Government-of-credit-rating-806318038"
+    },
+    {
+      "key": "sovereign_rating_sp",
+      "label": "Sovereign rating — S&P",
+      "label_ar": "التصنيف السيادي — ستاندرد آند بورز",
+      "kind": "text",
+      "value": null,
+      "as_of": null,
+      "outlook": null,
+      "attribution": "S&P Global Ratings",
+      "url": "https://www.spglobal.com/ratings/en/"
+    },
+    {
+      "key": "budget_oil_price",
+      "label": "Budget assumed oil price",
+      "label_ar": "سعر النفط المفترض في الموازنة",
+      "kind": "number",
+      "unit": "USD/bbl",
+      "value": null,
+      "as_of": null,
+      "attribution": "Ministry of Finance (Oman)",
+      "url": "https://www.mof.gov.om/",
+      "unit_ar": "دولار/برميل"
+    },
+    {
+      "key": "fiscal_balance",
+      "label": "Fiscal balance",
+      "label_ar": "الرصيد المالي",
+      "kind": "number",
+      "unit": "OMR mn, year to date",
+      "value": null,
+      "as_of": null,
+      "attribution": "Ministry of Finance (Oman) monthly bulletin",
+      "url": "https://www.mof.gov.om/",
+      "unit_ar": "مليون ريال، منذ بداية العام"
+    },
+    {
+      "key": "oil_gas_revenue",
+      "label": "Oil and gas revenue",
+      "label_ar": "إيرادات النفط والغاز",
+      "kind": "number",
+      "unit": "OMR mn, year to date",
+      "value": null,
+      "as_of": null,
+      "attribution": "Ministry of Finance (Oman) monthly bulletin",
+      "url": "https://www.mof.gov.om/",
+      "unit_ar": "مليون ريال، منذ بداية العام"
+    }
+  ]
+}

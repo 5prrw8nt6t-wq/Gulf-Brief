@@ -1,0 +1,96 @@
+// Stage 4 — publish.
+// Joins the curated stories to the day's figures, writes the dated edition into
+// data/editions/, updates data/latest.json and data/archive.json, then assembles dist/.
+
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { muscatDate, muscatStamp } from './lib/util.mjs';
+import { SOURCES } from './lib/sources.mjs';
+
+const CURATED = process.env.CURATED_OUT || 'build/curated.json';
+const MARKETS = process.env.MARKETS_OUT || 'build/markets.json';
+const RAW = process.env.RAW_OUT || 'build/raw.json';
+const DATA = 'data';
+const DIST = 'dist';
+
+const readJson = async (p, fallback = null) => {
+  try { return JSON.parse(await fs.readFile(p, 'utf8')); } catch { return fallback; }
+};
+
+async function copyDir(from, to) {
+  await fs.mkdir(to, { recursive: true });
+  for (const entry of await fs.readdir(from, { withFileTypes: true })) {
+    const s = path.join(from, entry.name);
+    const d = path.join(to, entry.name);
+    if (entry.isDirectory()) await copyDir(s, d);
+    else await fs.copyFile(s, d);
+  }
+}
+
+async function main() {
+  const curated = await readJson(CURATED);
+  if (!curated) throw new Error(`no curated data at ${CURATED} — run fetch-news then curate first`);
+  const markets = await readJson(MARKETS, { markets: [], oman_indicators: [] });
+  const raw = await readJson(RAW, { feed_health: [], counts: {} });
+
+  const date = curated.edition_date || muscatDate();
+
+  const edition = {
+    schema: 1,
+    edition_date: date,
+    built_at: new Date().toISOString(),
+    built_at_muscat: muscatStamp(),
+    timezone: 'Asia/Muscat',
+    editors_note: curated.editors_note,
+    curation: curated.curation,
+    counts: { ...curated.counts, harvested: raw.counts?.total ?? null },
+    stories: curated.stories,
+    markets: markets.markets,
+    oman_indicators: markets.oman_indicators,
+    // Shown in the site's "about the sources" panel so the reader can see the rules
+    // the edition was built under rather than take them on trust.
+    source_registry: SOURCES.map((s) => ({
+      id: s.id, name: s.name, name_ar: s.name_ar, country: s.country,
+      tier: s.tier, independent: s.independent, home: s.home, note: s.note || null,
+    })),
+    pipeline_health: {
+      feeds_ok: (raw.feed_health || []).filter((h) => h.ok).length,
+      feeds_total: (raw.feed_health || []).length,
+      feeds: raw.feed_health || [],
+      figures_missing: [...(markets.markets || []), ...(markets.oman_indicators || [])]
+        .filter((x) => !x.available).map((x) => ({ key: x.key, reason: x.reason })),
+    },
+  };
+
+  await fs.mkdir(path.join(DATA, 'editions'), { recursive: true });
+  await fs.writeFile(path.join(DATA, 'editions', `${date}.json`), JSON.stringify(edition));
+  await fs.writeFile(path.join(DATA, 'latest.json'), JSON.stringify(edition));
+
+  // ---- archive index
+  const files = (await fs.readdir(path.join(DATA, 'editions'))).filter((f) => f.endsWith('.json'));
+  const archive = [];
+  for (const f of files.sort().reverse()) {
+    const e = await readJson(path.join(DATA, 'editions', f));
+    if (!e) continue;
+    archive.push({
+      date: e.edition_date,
+      stories: e.stories?.length || 0,
+      confirmed: e.counts?.confirmed ?? null,
+      lead: e.stories?.[0]?.headline?.en || null,
+      lead_ar: e.stories?.[0]?.headline?.ar || null,
+    });
+  }
+  await fs.writeFile(path.join(DATA, 'archive.json'), JSON.stringify({ editions: archive }, null, 2));
+
+  // ---- dist
+  await fs.rm(DIST, { recursive: true, force: true });
+  await copyDir('site', DIST);
+  await copyDir(DATA, path.join(DIST, 'data'));
+  await fs.writeFile(path.join(DIST, '.nojekyll'), '');
+
+  console.log(`[build] edition ${date}: ${edition.stories.length} stories, `
+    + `${edition.markets.filter((m) => m.available).length}/${edition.markets.length} market figures, `
+    + `${archive.length} editions in the archive -> ${DIST}/`);
+}
+
+main().catch((e) => { console.error('[build] fatal', e); process.exit(1); });

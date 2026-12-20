@@ -1,0 +1,28 @@
+{
+  "name": "gulf-brief",
+  "version": "1.0.0",
+  "description": "A private daily intelligence briefing: global politics and economics, the Middle East, and the Omani economy.",
+  "scripts": {
+    "fetch:news": "node scripts/fetch-news.mjs",
+    "fetch:markets": "node scripts/fetch-markets.mjs",
+    "curate": "node scripts/curate.mjs",
+    "build": "node scripts/build.mjs",
+    "brief": "npm run fetch:news && npm run fetch:markets && npm run curate && npm run build",
+    "vendor": "node scripts/vendor.mjs",
+    "serve": "node scripts/serve.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0"
+  },
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "globe.gl": "^2.46.2",
+    "three": "^0.187.0",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
+  }
+}

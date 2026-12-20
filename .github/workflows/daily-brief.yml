@@ -1,0 +1,119 @@
+name: Daily brief
+
+on:
+  schedule:
+    # 06:30 Asia/Muscat (UTC+4, no daylight saving) = 02:30 UTC.
+    # GitHub may start a scheduled run a few minutes late under load.
+    - cron: '30 2 * * *'
+  workflow_dispatch:
+    inputs:
+      window_hours:
+        description: 'How many hours of news to harvest'
+        required: false
+        default: '36'
+      skip_curation:
+        description: 'Harvest and build only, without calling the Claude API'
+        type: boolean
+        required: false
+        default: false
+
+concurrency:
+  group: daily-brief
+  cancel-in-progress: false
+
+permissions:
+  contents: write    # commit the day's edition back into data/
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci --omit=dev
+
+      - name: Harvest the approved sources
+        env:
+          WINDOW_HOURS: ${{ inputs.window_hours || '36' }}
+        run: npm run fetch:news
+
+      - name: Pull market prices and official indicators
+        run: npm run fetch:markets
+
+      - name: Curate — deduplicate, cross-check, summarise, translate
+        env:
+          # Never hard-code this. Settings -> Secrets and variables -> Actions.
+          ANTHROPIC_API_KEY: ${{ inputs.skip_curation && '' || secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL || 'claude-opus-5-5' }}
+          CLAUDE_EFFORT: ${{ vars.CLAUDE_EFFORT || 'medium' }}
+        run: npm run curate
+
+      - name: Build the edition
+        run: npm run build
+
+      - name: Commit the edition to the archive
+        run: |
+          git config user.name  "daily-brief-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          if git diff --staged --quiet; then
+            echo "No change to the archive."
+          else
+            git commit -m "Edition $(date -u -d '+4 hours' +%Y-%m-%d)"
+            git push
+          fi
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+      - name: Pipeline summary
+        if: always()
+        run: |
+          {
+            echo "### Daily brief"
+            echo
+            node -e '
+              const fs = require("fs");
+              const e = JSON.parse(fs.readFileSync("data/latest.json", "utf8"));
+              console.log(`**Edition ${e.edition_date}** — ${e.stories.length} stories`);
+              console.log("");
+              console.log(`| | |`); console.log(`|---|---|`);
+              console.log(`| Confirmed | ${e.counts.confirmed} |`);
+              console.log(`| Developing | ${e.counts.developing} |`);
+              console.log(`| Single source, unconfirmed | ${e.counts.unconfirmed} |`);
+              console.log(`| Flagged for language review | ${e.counts.flagged_for_review} |`);
+              console.log(`| Feeds reporting | ${e.pipeline_health.feeds_ok}/${e.pipeline_health.feeds_total} |`);
+              console.log(`| Curated by | ${e.curation.model || "no API key — unsummarised edition"} |`);
+              const dead = e.pipeline_health.feeds.filter(f => !f.ok);
+              if (dead.length) {
+                console.log("");
+                console.log("**Feeds not reporting:**");
+                for (const d of dead) console.log(`- \`${d.source}\` ${d.url} — ${d.error}`);
+              }
+              if (e.pipeline_health.figures_missing.length) {
+                console.log("");
+                console.log("**Figures unavailable:**");
+                for (const m of e.pipeline_health.figures_missing) console.log(`- \`${m.key}\` — ${m.reason}`);
+              }
+            ' 2>/dev/null || echo "No edition was produced."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
