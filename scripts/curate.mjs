@@ -123,16 +123,47 @@ function extractJson(text) {
 // Produces a real, honest edition from the harvest alone: clustered, corroboration
 // counted, badges assigned — but NOT summarised, and every story says so. This is
 // what runs before you add an API key.
+// Which feed carried a story says nothing about what the story is about: the
+// Omani papers reprint the same wire football and the same Washington politics
+// as everyone else. So read the text, and let the feed's beat break a tie only.
+const OMAN_RE = /\b(oman|omani|muscat|salalah|sohar|duqm|nizwa|sultan haitham|msx|pdo\b|vision 2040)\b|عمان|مسقط|صلالة|صحار|الدقم/i;
+const MIDEAST_RE = /\b(iran|iranian|tehran|israel|israeli|gaza|palestin|lebanon|beirut|hezbollah|syria|damascus|iraq|baghdad|yemen|houthi|sanaa|saudi|riyadh|qatar|doha|kuwait|bahrain|emirat|uae|abu dhabi|dubai|jordan|amman|hormuz|red sea)\b/i;
+const ECON_RE = /\b(oil|crude|brent|opec|gas|lng|inflation|gdp|budget|deficit|surplus|imf|world bank|moody|fitch|s&p|rating|bond|tariff|trade deal|export|import|central bank|interest rate|economy|economic|investment|stock|shares|index)\b/i;
+
+function stubCategory(c) {
+  const text = c.items.map((i) => `${i.title} ${i.summary || ''}`).join(' ');
+  const scope = c.items.map((i) => i.feedScope);
+  if (OMAN_RE.test(text)) return 'oman';
+  if (MIDEAST_RE.test(text)) return 'middle_east';
+  if (ECON_RE.test(text)) return 'economy';
+  // No subject matter decided it. Only now does the beat the feed sits on count,
+  // and only where more than one outlet filed it under that beat.
+  const n = (k) => scope.filter((x) => x === k).length;
+  if (n('oman') > 1) return 'oman';
+  if (n('middle_east') > 1) return 'middle_east';
+  if (n('economy') > 1) return 'economy';
+  return 'world';
+}
+
 function stubCurate(clusters) {
-  const picked = clusters.slice(0, 18);
+  // Best corroborated first, then most recent — not harvest order, which is
+  // only the sequence the feeds happened to answer in.
+  const ranked = [...clusters].sort((a, b) => {
+    const pa = a.provenance, pb = b.provenance;
+    return (pb.country_count - pa.country_count)
+      || (pb.independent_count - pa.independent_count)
+      || (b.items.length - a.items.length)
+      || String(b.seed.published || '').localeCompare(String(a.seed.published || ''));
+  });
+  const picked = ranked.slice(0, 18);
   return {
     stories: picked.map((c) => {
-      const loc = locate(`${c.seed.title} ${c.seed.summary || ''}`) || { place: 'united nations', lat: 40.75, lng: -73.968 };
-      const placeName = loc.place.replace(/\b[a-z]/g, (m) => m.toUpperCase());
+      // No invented location. Where the gazetteer finds nothing the story goes
+      // out unplaced: it keeps its card, and the globe simply has no marker for it.
+      const loc = locate(`${c.seed.title} ${c.seed.summary || ''}`);
+      const placeName = loc ? loc.place.replace(/\b[a-z]/g, (m) => m.toUpperCase()) : null;
       const scope = c.items.map((i) => i.feedScope);
-      const category = scope.includes('oman') ? 'oman'
-        : scope.includes('middle_east') ? 'middle_east'
-        : scope.includes('economy') ? 'economy' : 'world';
+      const category = stubCategory(c);
       return {
         cluster_id: c.id,
         headline_en: c.seed.title,
@@ -146,7 +177,7 @@ function stubCurate(clusters) {
         category,
         economy_tag: scope.includes('economy'),
         place_en: placeName, place_ar: placeName,
-        lat: loc.lat, lng: loc.lng,
+        lat: loc ? loc.lat : null, lng: loc ? loc.lng : null,
         disputed: [], official_positions: [],
         unsummarised: true,
       };
@@ -216,7 +247,10 @@ async function main() {
     const g = gPlace || locate(s.headline_en || '');
     if (!coordsLookSane(lat, lng)) {
       if (g) { lat = g.lat; lng = g.lng; coordSource = 'gazetteer'; }
-      else { rejected.push({ cluster_id: s.cluster_id, reason: 'no usable coordinates' }); continue; }
+      // No coordinate we trust. Publish the story anyway, with none: the globe
+      // skips it and the lists still carry it. Dropping real reporting because
+      // we cannot pin it to a point would be the worse error.
+      else { lat = null; lng = null; coordSource = 'unplaced'; }
     } else if (gPlace) {
       const g = gPlace;
       // More than ~550 km from the gazetteer's reading of the same place name: prefer ours.
