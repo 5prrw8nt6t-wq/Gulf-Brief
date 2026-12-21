@@ -66,7 +66,12 @@ async function acledAuth() {
     }
     const j = await res.json();
     if (!j.access_token) throw new Error('ACLED token response carried no access_token');
-    return { kind: 'bearer', token: j.access_token };
+    // What ACLED actually granted, never the token itself. If the scope comes
+    // back empty or narrower than asked for, the 403 on every read is the
+    // account's permissions, not the request.
+    console.log(`[conflict] ACLED token granted — type ${j.token_type || '?'},`
+      + ` expires in ${j.expires_in || '?'}s, scope "${j.scope ?? '(none returned)'}"`);
+    return { kind: 'bearer', token: j.access_token, scope: j.scope ?? null };
   }
 
   const key = process.env.ACLED_API_KEY, email = process.env.ACLED_EMAIL;
@@ -96,8 +101,13 @@ async function fetchTheatre(theatre, auth, { from, to }) {
       try { const j = JSON.parse(t); detail = j.message || j.error_description || j.error || ''; }
       catch { detail = t.slice(0, 160).replace(/\s+/g, ' ').trim(); }
     } catch { /* nothing readable */ }
+    const hint = res.status === 403
+      ? ' — the login worked, so this is the account\'s data access rather than the'
+        + ' password: check at acleddata.com that the account is confirmed and its'
+        + ' terms of use accepted'
+      : '';
     throw new Error(`ACLED returned ${res.status} for ${theatre.acled_country}`
-      + `${detail ? `: ${detail}` : ''}`);
+      + `${detail ? `: ${detail}` : ''}${hint}`);
   }
   const body = await res.json();
   if (body.error) throw new Error(`ACLED: ${body.error?.message || JSON.stringify(body.error)}`);
