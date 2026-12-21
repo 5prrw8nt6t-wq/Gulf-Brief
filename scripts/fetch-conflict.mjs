@@ -81,7 +81,19 @@ async function fetchTheatre(theatre, auth, { from, to }) {
   else { params.set('key', auth.key); params.set('email', auth.email); }
 
   const res = await fetch(`${BASE}/api/acled/read?${params}`, { headers });
-  if (!res.ok) throw new Error(`ACLED returned ${res.status} for ${theatre.acled_country}`);
+  if (!res.ok) {
+    // A 403 here is not a bad token — the login already succeeded. It is
+    // usually the account's data access not being granted yet. ACLED says
+    // which in the body, so pass that through rather than guessing.
+    let detail = '';
+    try {
+      const t = await res.text();
+      try { const j = JSON.parse(t); detail = j.message || j.error_description || j.error || ''; }
+      catch { detail = t.slice(0, 160).replace(/\s+/g, ' ').trim(); }
+    } catch { /* nothing readable */ }
+    throw new Error(`ACLED returned ${res.status} for ${theatre.acled_country}`
+      + `${detail ? `: ${detail}` : ''}`);
+  }
   const body = await res.json();
   if (body.error) throw new Error(`ACLED: ${body.error?.message || JSON.stringify(body.error)}`);
   const rows = body.data || [];
