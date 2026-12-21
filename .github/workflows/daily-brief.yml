@@ -90,10 +90,33 @@ jobs:
           git add data/
           if git diff --staged --quiet; then
             echo "No change to the archive."
-          else
-            git commit -m "Edition $(date -u -d '+4 hours' +%Y-%m-%d)"
-            git push
+            exit 0
           fi
+          git commit -m "Edition $(date -u -d '+4 hours' +%Y-%m-%d)"
+          # The branch moves under us: another run of this workflow, or a commit
+          # pushed by hand while this one was building. Rebase onto whatever is
+          # there now and try again. The edition is the only thing we touch, so a
+          # rebase is safe; a conflict means two runs wrote the same file, and
+          # ours is the newer, so take it.
+          for attempt in 1 2 3 4 5; do
+            if git push; then
+              echo "Archive updated on attempt $attempt."
+              exit 0
+            fi
+            echo "Push rejected (attempt $attempt) — rebasing onto origin/main."
+            git fetch origin main
+            if ! git rebase -X ours origin/main; then
+              git rebase --abort || true
+              echo "::warning::Rebase onto origin/main failed. Today's edition is not in the git archive, but the site still deploys."
+              exit 0
+            fi
+            sleep $((attempt * 3))
+          done
+          # Five failures is a real problem, but not one worth throwing the day's
+          # edition away over: the build artefact is already made and the deploy
+          # below publishes it. Say so loudly and carry on.
+          echo "::warning::Could not commit the edition to the archive after 5 attempts. The site still deploys; today's edition is missing from the archive in git."
+          exit 0
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
