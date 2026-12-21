@@ -59,6 +59,15 @@ jobs:
       - name: Pull market prices and official indicators
         run: npm run fetch:markets
 
+      - name: Fetch conflict events (Ukraine, Sudan, Yemen)
+        env:
+          # Free, non-commercial registration at acleddata.com/register.
+          # Settings -> Secrets and variables -> Actions. Never hard-code these.
+          ACLED_API_KEY: ${{ secrets.ACLED_API_KEY }}
+          ACLED_EMAIL: ${{ secrets.ACLED_EMAIL }}
+          CONFLICT_WINDOW_DAYS: ${{ vars.CONFLICT_WINDOW_DAYS || '30' }}
+        run: npm run fetch:conflict
+
       - name: Curate — deduplicate, cross-check, summarise, translate
         env:
           # Never hard-code this. Settings -> Secrets and variables -> Actions.
