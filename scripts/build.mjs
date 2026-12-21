@@ -6,6 +6,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { muscatDate, muscatStamp } from './lib/util.mjs';
 import { SOURCES } from './lib/sources.mjs';
+import { THEATRES } from './lib/theatres.mjs';
 
 const CURATED = process.env.CURATED_OUT || 'build/curated.json';
 const MARKETS = process.env.MARKETS_OUT || 'build/markets.json';
@@ -87,13 +88,48 @@ async function main() {
   const conflict = await readJson(CONFLICT);
   let conflictLine = 'conflict map not built';
   if (conflict) {
+    // While ACLED is unavailable the theatres have nothing at all to show, which
+    // tells the reader less than the day's own reporting already does. These are
+    // news reports placed in the theatre, NOT coded conflict data: they carry no
+    // actor, no transfer and no advance or retreat, and they are kept in a
+    // separate field so nothing can mistake one for the other.
+    const inBox = (b, lat, lng) => b
+      && Number.isFinite(lat) && Number.isFinite(lng)
+      && lat >= b.south && lat <= b.north && lng >= b.west && lng <= b.east;
+    for (const t of conflict.theatres || []) {
+      const def = THEATRES.find((x) => x.key === t.key) || {};
+      const box = def.bbox;
+      const names = def.mentions;
+      const relevant = (st) => inBox(box, st.lat, st.lng)
+        || (names && names.test(`${st.headline?.en || ''} ${st.summary?.en || ''} ${st.place?.en || ''}`));
+      t.news_events = (edition.stories || [])
+        .filter(relevant)
+        .map((st) => ({
+          id: st.id,
+          date: (st.first_reported || '').slice(0, 10) || edition.edition_date,
+          headline: st.headline,
+          place: st.place ? st.place.en : null,
+          lat: st.lat, lng: st.lng,
+          confidence: st.confidence,
+          reported_by: (st.sources || []).map((x) => x.name),
+        }));
+      t.news_note = {
+        en: 'Reports from today\'s brief that fall inside this theatre. They are news '
+          + 'coverage, not coded conflict data: no party is credited with taking or '
+          + 'losing ground here, and nothing below counts towards an advance.',
+        ar: 'تقارير من نشرة اليوم تقع داخل هذه الساحة. وهي تغطية إخبارية وليست بيانات '
+          + 'نزاع مُرمَّزة: لا يُنسب إلى أي طرف كسب أرض أو خسارتها، ولا يُحتسب أي منها تقدّمًا.',
+      };
+    }
     const cdir = path.join(DATA, 'conflict');
     await fs.mkdir(cdir, { recursive: true });
     await fs.writeFile(path.join(cdir, `${conflict.edition_date || date}.json`), JSON.stringify(conflict));
     await fs.writeFile(path.join(cdir, 'latest.json'), JSON.stringify(conflict));
     const live = (conflict.theatres || []).filter((t) => t.available);
     const transfers = live.reduce((n, t) => n + (t.counts?.transfers || 0), 0);
-    conflictLine = `conflict map: ${live.length}/${(conflict.theatres || []).length} theatres, ${transfers} reported transfers`;
+    const news = (conflict.theatres || []).reduce((n, t) => n + (t.news_events?.length || 0), 0);
+    conflictLine = `conflict map: ${live.length}/${(conflict.theatres || []).length} theatres, `
+      + `${transfers} reported transfers, ${news} news reports placed`;
   }
 
   // ---- dist

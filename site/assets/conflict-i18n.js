@@ -4,6 +4,7 @@
     en: {
       conflictTitle: 'Conflict Map',
       conflictSub: 'UKRAINE · SUDAN · YEMEN',
+    newsReport: 'News report',
       backToBrief: '← Daily Brief',
       toConflictMap: 'Conflict map →',
       skipToTally: 'Skip to the tally',
@@ -40,6 +41,7 @@
     ar: {
       conflictTitle: 'خريطة النزاع',
       conflictSub: 'أوكرانيا · السودان · اليمن',
+    newsReport: 'تقرير إخباري',
       backToBrief: 'النشرة اليومية ←',
       toConflictMap: '← خريطة النزاع',
       skipToTally: 'تخطَّ إلى الحصيلة',

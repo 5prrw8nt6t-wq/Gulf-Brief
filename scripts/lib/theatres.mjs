@@ -9,6 +9,13 @@
 export const THEATRES = [
   {
     key: 'yemen',
+    // Names that place a news story in this theatre when its coordinate does
+    // not. Deliberately narrow: bare 'Russia' or 'Putin' is not enough to make
+    // a story Ukrainian, or a Russia-Serbia story would be swept in.
+    mentions: /\b(yemen|yemeni|houthi|houthis|ansar allah|sanaa|sana'a|aden|hodeidah|hudaydah|taiz|marib|mokha|mocha|saada|hadramawt|socotra|bab al.?mandab)\b/i,
+    // Only used to decide which of the day's news stories belong to this
+    // theatre. It bounds nothing that the page asserts about control.
+    bbox: { south: 12.0, north: 19.2, west: 41.8, east: 54.6 },
     acled_country: 'Yemen',
     iso: 'YE',
     name: { en: 'Yemen', ar: 'اليمن' },
@@ -35,6 +42,13 @@ export const THEATRES = [
   },
   {
     key: 'sudan',
+    // Names that place a news story in this theatre when its coordinate does
+    // not. Deliberately narrow: bare 'Russia' or 'Putin' is not enough to make
+    // a story Ukrainian, or a Russia-Serbia story would be swept in.
+    mentions: /\b(sudan|sudanese|khartoum|omdurman|darfur|el fasher|al.?fashir|nyala|rsf|rapid support forces|port sudan|kordofan|wad madani|el obeid|zalingei|geneina)\b/i,
+    // Only used to decide which of the day's news stories belong to this
+    // theatre. It bounds nothing that the page asserts about control.
+    bbox: { south: 8.0, north: 23.2, west: 21.5, east: 38.8 },
     acled_country: 'Sudan',
     iso: 'SD',
     name: { en: 'Sudan', ar: 'السودان' },
@@ -54,6 +68,13 @@ export const THEATRES = [
   },
   {
     key: 'ukraine',
+    // Names that place a news story in this theatre when its coordinate does
+    // not. Deliberately narrow: bare 'Russia' or 'Putin' is not enough to make
+    // a story Ukrainian, or a Russia-Serbia story would be swept in.
+    mentions: /\b(ukraine|ukrainian|kyiv|kharkiv|donetsk|luhansk|zaporizh\w*|kherson|crimea|crimean|mariupol|odesa|odessa|bakhmut|pokrovsk|kupiansk|donbas|kramatorsk|sloviansk|sevastopol|melitopol)\b/i,
+    // Only used to decide which of the day's news stories belong to this
+    // theatre. It bounds nothing that the page asserts about control.
+    bbox: { south: 43.0, north: 53.5, west: 21.5, east: 41.0 },
     acled_country: 'Ukraine',
     iso: 'UA',
     name: { en: 'Ukraine', ar: 'أوكرانيا' },

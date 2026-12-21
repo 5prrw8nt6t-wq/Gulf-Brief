@@ -581,3 +581,18 @@ tr.daily-row td { padding: 0 8px 12px 0; border-bottom: 1px solid var(--surface-
 }
 @media (prefers-reduced-motion: reduce) { .freshness .pulse { animation: none; } }
 @media (max-width: 680px) { .freshness .stale-note { display: none; } }
+
+
+/* A news report placed in a theatre is not conflict data. It is drawn hollow
+   and grey, in no party's colour, so it can never read as somebody's advance. */
+.mk-news {
+  width: 11px; height: 11px; border-radius: 50%;
+  background: transparent;
+  border: 2px solid var(--text-dim, #8aa0c6);
+  opacity: .85;
+  cursor: pointer;
+}
+.mk-news:hover { opacity: 1; border-color: var(--ui, #5aa9ff); }
+.news-note { border-style: dashed; }
+.news-note p { color: var(--text-dim, #8aa0c6); margin: 0; font-size: .92rem; }
+.news-card h3 { font-size: 1rem; line-height: 1.35; }

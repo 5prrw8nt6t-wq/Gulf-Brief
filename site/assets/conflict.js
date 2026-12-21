@@ -156,13 +156,41 @@
     return m ? L(m.name) : null;
   }
 
-  function renderEvents() {
+  /** The day's news placed in this theatre. Never conflict data, never counted. */
+  function newsEvents() {
+    return state.theatre.available ? [] : (state.theatre.news_events || []);
+  }
+
+  function renderNews() {
     const host = $('#event-list');
-    const list = visibleEvents();
+    const list = newsEvents();
     if (!list.length) {
       host.innerHTML = `<li class="card" style="cursor:default"><p>${esc(T('noEvents'))}</p></li>`;
       return;
     }
+    host.innerHTML = `<li class="card news-note" style="cursor:default">
+        <p>${esc(L(state.theatre.news_note) || '')}</p></li>`
+      + list.slice(0, 60).map((e) => `
+      <li class="card news-card" data-news-id="${esc(e.id)}" tabindex="0" role="button">
+        <div class="card-top">
+          <span class="pill pill-quiet">${esc(T('newsReport'))}</span>
+          <span class="when">${esc(fmtDate(e.date))}</span>
+        </div>
+        <h3>${esc(L(e.headline) || '')}</h3>
+        ${e.place ? `<p class="took">${esc(e.place)}</p>` : ''}
+        ${(e.reported_by || []).length
+          ? `<p class="src-line"><b>${esc(T('reportedBy'))}:</b> ${esc(e.reported_by.join(', '))}</p>` : ''}
+      </li>`).join('');
+    $$('[data-news-id]').forEach((el) => el.addEventListener('click', () => {
+      const e = newsEvents().find((x) => x.id === el.dataset.newsId);
+      if (e && state.globeReady) state.globe.pointOfView({ lat: e.lat, lng: e.lng, altitude: 0.5 }, 700);
+    }));
+  }
+
+  function renderEvents() {
+    const host = $('#event-list');
+    const list = visibleEvents();
+    if (!list.length) { renderNews(); return; }
     host.innerHTML = list.slice(0, 120).map((e) => {
       const gained = e.transfer ? actorName(e.gained_by) : null;
       const lost = e.transfer ? actorName(e.lost_by) : null;
@@ -191,7 +219,11 @@
   function markerEl(e) {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = e.transfer ? 'mk mk-transfer' : 'mk mk-battle';
+    b.className = e.news ? 'mk mk-news' : e.transfer ? 'mk mk-transfer' : 'mk mk-battle';
+    if (e.news) {
+      b.title = `${(e.headline && (e.headline.en || e.headline.ar)) || ''} — ${T('newsReport')}`;
+      return b;
+    }
     b.style.setProperty('--mk', colourFor(e.transfer ? e.gained_by : null));
     if (!e.transfer) {
       const scale = Math.min(2.2, 1 + (e.fatalities || 0) / 40);
@@ -209,7 +241,13 @@
 
   function pushMarkers() {
     if (!state.globeReady) return;
-    state.globe.htmlElementsData(visibleEvents().slice(0, 250));
+    const coded = visibleEvents();
+    // A news marker is drawn in the quiet style and carries no actor colour, so
+    // it cannot be read as one side holding or taking anything.
+    const list = coded.length
+      ? coded.slice(0, 250)
+      : newsEvents().map((e) => ({ ...e, news: true })).slice(0, 250);
+    state.globe.htmlElementsData(list.filter((e) => Number.isFinite(e.lat) && Number.isFinite(e.lng)));
   }
 
   function resize() {
