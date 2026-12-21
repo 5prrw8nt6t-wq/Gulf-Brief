@@ -20,6 +20,7 @@
   const ACTOR_COLOUR = {
     houthi: '#e76624', govt: '#338ced', stc: '#00a888', coalition: '#338ced',
     rsf: '#e76624', saf: '#338ced', joint_force: '#00a888',
+    russia: '#e76624', ukraine: '#338ced', wagner: '#00a888',
   };
   const colourFor = (id) => ACTOR_COLOUR[id] || '#93a3c4';
 
@@ -63,6 +64,16 @@
     return net > 0 ? T('netAhead') : net < 0 ? T('netBehind') : T('netLevel');
   }
 
+  function dailyStrip(daily, days) {
+    const max = Math.max(1, ...daily.map((v) => Math.abs(v)));
+    return `<span class="dstrip" role="img" aria-label="${esc(T('dailyLabel'))}">${daily.map((v, i) => {
+      const h = v === 0 ? 2 : Math.round((Math.abs(v) / max) * 16) + 3;
+      const cls = v > 0 ? 'up' : v < 0 ? 'down' : 'flat';
+      const d = (days && days[i]) || '';
+      return `<i class="${cls}" style="height:${h}px" title="${esc(d)}: ${v > 0 ? '+' : ''}${v}"></i>`;
+    }).join('')}</span>`;
+  }
+
   function weeklyBar(weekly) {
     const max = Math.max(1, ...weekly.map((v) => Math.abs(v)));
     return `<span class="wk" role="img" aria-label="${esc(T('weeklyLabel'))}">${weekly.map((v) => {
@@ -80,6 +91,7 @@
 
     if (!t.available) {
       note.textContent = '';
+      $('#today-line').textContent = '';
       host.innerHTML = `<div class="panel-empty">
         <p><strong>${esc(T('noData'))}</strong></p>
         <p class="why"><b>${esc(T('noDataWhy'))}:</b> ${esc(t.reason || '')}</p></div>`;
@@ -88,6 +100,13 @@
     }
 
     note.textContent = T('momentumNote').replace('{days}', fmtNum(t.window_days));
+
+    const today = t.transfers_today || 0;
+    $('#today-line').innerHTML = today === 0
+      ? `<b>${esc(T('todayHeading'))}:</b> ${esc(T('todayNone'))}`
+      : `<b>${esc(T('todayHeading'))}:</b> ${(t.momentum || []).filter((m) => m.today)
+          .map((m) => `<span class="today-chip" style="--c:${colourFor(m.actor_id)}">${esc(L(m.name))} ${m.today > 0 ? '+' : ''}${fmtNum(m.today)}</span>`)
+          .join('') || esc(T('todayNone'))}`;
 
     const rows = (t.momentum || []).filter((m) => m.gains || m.losses || m.clashes);
     if (!rows.length) {
@@ -105,7 +124,11 @@
               title="${esc(netWord(m.net))}">${m.net > 0 ? '+' : ''}${fmtNum(m.net)}</td>
           <td>${fmtNum(m.clashes)}</td>
           <td>${weeklyBar(m.weekly || [0, 0, 0, 0])}</td>
-        </tr>`).join('')}</tbody></table>`;
+        </tr>
+        <tr class="daily-row"><td colspan="6">
+          ${dailyStrip(m.daily || [], t.days)}
+          <span class="dstrip-note">${esc(T('last7'))} ${m.last_7 > 0 ? '+' : ''}${fmtNum(m.last_7 || 0)}</span>
+        </td></tr>`).join('')}</tbody></table>`;
     }
     cav.textContent = L(t.caveat) || '';
   }

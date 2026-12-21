@@ -3,7 +3,7 @@
   const extra = {
     en: {
       conflictTitle: 'Conflict Map',
-      conflictSub: 'YEMEN · SUDAN',
+      conflictSub: 'UKRAINE · SUDAN · YEMEN',
       backToBrief: '← Daily Brief',
       toConflictMap: 'Conflict map →',
       skipToTally: 'Skip to the tally',
@@ -32,10 +32,14 @@
       noEvents: 'Nothing reported in this window.',
       builtStamp: 'Built {time} Muscat time.',
       weeklyLabel: 'Net, by week',
+      dailyLabel: 'Net, by day',
+      todayHeading: 'Today',
+      todayNone: 'no transfer of control reported',
+      last7: 'last 7 days',
     },
     ar: {
       conflictTitle: 'خريطة النزاع',
-      conflictSub: 'اليمن · السودان',
+      conflictSub: 'أوكرانيا · السودان · اليمن',
       backToBrief: 'النشرة اليومية ←',
       toConflictMap: '← خريطة النزاع',
       skipToTally: 'تخطَّ إلى الحصيلة',
@@ -64,6 +68,10 @@
       noEvents: 'لم يُبلّغ عن شيء في هذه المدة.',
       builtStamp: 'أُنشئت {time} بتوقيت مسقط.',
       weeklyLabel: 'الصافي أسبوعيًا',
+      dailyLabel: 'الصافي يوميًا',
+      todayHeading: 'اليوم',
+      todayNone: 'لم يُبلّغ عن أي تغيّر في السيطرة',
+      last7: 'آخر 7 أيام',
     },
   };
   if (window.I18N) {

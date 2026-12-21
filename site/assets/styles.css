@@ -524,3 +524,19 @@ body.is-conflict .globe-stage { min-height: 560px; }
   table.tally { font-size: 13px; }
   table.tally td:nth-child(5), table.tally th:nth-child(5) { display: none; }
 }
+
+.today-line {
+  margin: 0 0 16px; font-size: 13px; color: var(--ink-2);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+}
+.today-line b { color: var(--ink-3); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+.today-chip {
+  border: 1px solid var(--c); color: var(--c); border-radius: 999px;
+  padding: 2px 10px; font-size: 12px; font-weight: 600;
+}
+tr.daily-row td { padding: 0 8px 12px 0; border-bottom: 1px solid var(--surface-2); }
+.dstrip { display: inline-flex; align-items: flex-end; gap: 1px; height: 20px; vertical-align: bottom; }
+.dstrip i { display: block; width: 4px; border-radius: 1px; background: var(--surface-3); }
+.dstrip i.up { background: var(--good-ink); }
+.dstrip i.down { background: var(--bad-ink); }
+.dstrip-note { margin-inline-start: 10px; font-size: 11px; color: var(--ink-3); }

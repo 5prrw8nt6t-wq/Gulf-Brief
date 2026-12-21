@@ -11,6 +11,22 @@ export const GAZETTEER = {
   'ras al hadd': [22.517, 59.783], 'yibal': [22.183, 56.033], 'fahud': [22.346, 56.491],
   'marmul': [18.145, 55.182], 'barka': [23.678, 57.890],
 
+  // ---- Ukraine, at locality level
+  'kyiv': [50.450, 30.523], 'ukraine': [48.400, 31.200], 'kharkiv': [49.994, 36.231],
+  'donetsk': [48.015, 37.803], 'luhansk': [48.574, 39.308], 'mariupol': [47.096, 37.543],
+  'zaporizhzhia': [47.838, 35.139], 'kherson': [46.635, 32.616], 'odesa': [46.482, 30.723],
+  'dnipro': [48.465, 35.046], 'bakhmut': [48.595, 38.000], 'avdiivka': [48.139, 37.749],
+  'pokrovsk': [48.281, 37.176], 'kupiansk': [49.710, 37.616], 'kramatorsk': [48.737, 37.584],
+  'sloviansk': [48.853, 37.606], 'chasiv yar': [48.591, 37.831], 'vuhledar': [47.780, 37.249],
+  'robotyne': [47.449, 35.835], 'kreminna': [49.047, 38.213], 'lyman': [48.988, 37.810],
+  'toretsk': [48.393, 37.846], 'myrnohrad': [48.302, 37.265], 'velyka novosilka': [47.829, 36.874],
+  'sumy': [50.907, 34.798], 'chernihiv': [51.494, 31.294], 'mykolaiv': [46.975, 31.995],
+  'crimea': [45.300, 34.400], 'sevastopol': [44.616, 33.525], 'melitopol': [46.845, 35.365],
+  'berdiansk': [46.755, 36.788], 'nova kakhovka': [46.754, 33.377], 'lviv': [49.840, 24.030],
+  'belgorod': [50.595, 36.587], 'kursk': [51.730, 36.193], 'bryansk': [53.244, 34.364],
+  'moscow': [55.751, 37.618], 'russia': [55.751, 37.618], 'rostov': [47.222, 39.719],
+  'novorossiysk': [44.724, 37.767], 'engels': [51.483, 46.125], 'black sea': [43.400, 34.000],
+
   // ---- Yemen, at locality level (the conflict map needs more than capitals)
   'taiz': [13.579, 44.021], 'ibb': [13.967, 44.183], 'dhamar': [14.543, 44.405],
   'saada': [16.940, 43.764], 'sadah': [16.940, 43.764], 'amran': [15.659, 43.944],

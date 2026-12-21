@@ -82,10 +82,21 @@ async function fetchTheatre(theatre, auth, { from, to }) {
 export function digest(theatre, rows, windowDays) {
   const events = [];
   const tally = new Map();
+  // One slot per day in the window, oldest first, so the page can answer
+  // "who advanced today" and not only "who advanced this month".
+  const days = [];
+  for (let i = windowDays - 1; i >= 0; i--) {
+    days.push(new Date(Date.now() - i * 86400000).toISOString().slice(0, 10));
+  }
+  const dayIndex = new Map(days.map((d, i) => [d, i]));
+
   const bump = (id, field, n = 1) => {
     if (!id) return;
     if (!tally.has(id)) {
-      tally.set(id, { actor_id: id, gains: 0, losses: 0, clashes: 0, fatalities: 0, weekly: [0, 0, 0, 0] });
+      tally.set(id, {
+        actor_id: id, gains: 0, losses: 0, clashes: 0, fatalities: 0,
+        weekly: [0, 0, 0, 0], daily: new Array(windowDays).fill(0),
+      });
     }
     tally.get(id)[field] += n;
   };
@@ -107,6 +118,11 @@ export function digest(theatre, rows, windowDays) {
       const week = Math.min(3, Math.max(0, Math.floor(age / 7)));
       if (a1 && tally.has(a1)) tally.get(a1).weekly[week] += 1;
       if (a2 && tally.has(a2)) tally.get(a2).weekly[week] -= 1;
+      const di = dayIndex.get(String(r.event_date).slice(0, 10));
+      if (di !== undefined) {
+        if (a1 && tally.has(a1)) tally.get(a1).daily[di] += 1;
+        if (a2 && tally.has(a2)) tally.get(a2).daily[di] -= 1;
+      }
     } else if (r.event_type === 'Battles') {
       bump(a1, 'clashes'); bump(a2, 'clashes');
     }
@@ -146,12 +162,19 @@ export function digest(theatre, rows, windowDays) {
         net: t.gains - t.losses,
         // Newest week first, so the sparkline reads left-to-right oldest-to-newest.
         weekly: [...t.weekly].reverse(),
+        daily: t.daily,
+        today: t.daily[t.daily.length - 1] || 0,
+        last_7: t.daily.slice(-7).reduce((a, b) => a + b, 0),
       };
     })
     .sort((a, b) => (b.net - a.net) || (b.gains - a.gains) || (b.clashes - a.clashes));
 
   const transfers = events.filter((e) => e.transfer).length;
+  const todayKey = days[days.length - 1];
+  const transfersToday = events.filter((e) => e.transfer && String(e.date).slice(0, 10) === todayKey).length;
   return {
+    days,
+    transfers_today: transfersToday,
     key: theatre.key,
     name: theatre.name,
     centre: theatre.centre,

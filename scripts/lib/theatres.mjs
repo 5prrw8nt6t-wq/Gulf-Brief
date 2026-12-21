@@ -52,6 +52,23 @@ export const THEATRES = [
         kind: 'non-state', match: /sudan shield/i },
     ],
   },
+  {
+    key: 'ukraine',
+    acled_country: 'Ukraine',
+    iso: 'UA',
+    name: { en: 'Ukraine', ar: 'أوكرانيا' },
+    centre: { lat: 48.4, lng: 35.8, altitude: 0.5 },
+    actors: [
+      { id: 'russia', name: { en: 'Russian forces', ar: 'القوات الروسية' },
+        kind: 'state', match: /military forces of russia/i },
+      { id: 'ukraine', name: { en: 'Ukrainian forces', ar: 'القوات الأوكرانية' },
+        kind: 'state', match: /military forces of ukraine/i },
+      { id: 'wagner', name: { en: 'Wagner Group', ar: 'مجموعة فاغنر' },
+        kind: 'non-state', match: /wagner/i },
+      { id: 'dpr_lpr', name: { en: 'DPR and LPR forces', ar: 'قوات جمهوريتي دونيتسك ولوغانسك' },
+        kind: 'non-state', match: /donetsk people's republic|luhansk people's republic/i },
+    ],
+  },
 ];
 
 /* ACLED codes a locality changing hands as one of two sub-event types under
