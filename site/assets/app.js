@@ -208,6 +208,12 @@
         <h4>${esc(window.t('sourcesLabel'))}</h4>
         <div class="src-row">${sourceChips(s.sources || [])}</div>
         <p class="conf-reason">${esc(typeof s.confidence_reason === 'string' ? s.confidence_reason : L(s.confidence_reason) || '')}</p>
+        ${s.split_note ? `<p class="conf-reason">⚑ ${esc(L(s.split_note))}</p>` : ''}
+        ${(s.headlines || []).length > 1 ? `<details class="headlines">
+          <summary>${esc(window.t('whatEachSaid'))}</summary>
+          <ul>${s.headlines.map((h) => `<li><b>${esc(h.source)}</b>${h.country ? ` <span class="cc">${esc(h.country)}</span>` : ''}
+            <a href="${esc(h.url)}" target="_blank" rel="noopener noreferrer">${esc(h.title)}</a></li>`).join('')}</ul>
+        </details>` : ''}
       </div>`;
   }
 

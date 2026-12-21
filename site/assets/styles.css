@@ -540,3 +540,19 @@ tr.daily-row td { padding: 0 8px 12px 0; border-bottom: 1px solid var(--surface-
 .dstrip i.up { background: var(--good-ink); }
 .dstrip i.down { background: var(--bad-ink); }
 .dstrip-note { margin-inline-start: 10px; font-size: 11px; color: var(--ink-3); }
+
+.headlines { margin-top: 10px; }
+.headlines summary {
+  cursor: pointer; color: var(--ink-2); font-size: 12.5px;
+  padding: 4px 0;
+}
+.headlines summary:hover { color: var(--ink); }
+.headlines ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.headlines li { font-size: 12.5px; color: var(--ink-2); line-height: 1.5; }
+.headlines li b { color: var(--ink); font-weight: 600; }
+.headlines li .cc {
+  font-size: 10px; letter-spacing: .06em; color: var(--ink-3);
+  border: 1px solid var(--surface-3); border-radius: 4px; padding: 1px 4px;
+}
+.headlines li a { color: var(--ink-2); display: block; margin-top: 2px; }
+.headlines li a:hover { color: var(--ui); }

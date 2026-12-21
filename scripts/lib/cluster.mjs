@@ -1,4 +1,4 @@
-import { similarity, normTitle } from './util.mjs';
+import { normTitle, buildIdf, articleSimilarity, salient } from './util.mjs';
 import { BY_ID } from './sources.mjs';
 
 /**
@@ -6,15 +6,23 @@ import { BY_ID } from './sources.mjs';
  * never asked to decide how many sources a story has, because that is the one
  * number the confidence badge rests on.
  */
-export function clusterArticles(articles, threshold = 0.42) {
+export function clusterArticles(articles, threshold = 0.30) {
+  const idf = buildIdf(articles);
+  const cache = new Map();
   const clusters = [];
   for (const a of articles) {
     if (!normTitle(a.title)) continue;
-    let placed = false;
+    cache.set(a, salient(a));
+    // Best match wins, not the first one over the line: a story often matches
+    // two open clusters, and joining the wrong one splits the corroboration.
+    let best = null, bestScore = threshold;
     for (const c of clusters) {
-      if (similarity(a.title, c.seed.title) >= threshold) { c.items.push(a); placed = true; break; }
+      let score = 0;
+      for (const it of c.items) score = Math.max(score, articleSimilarity(a, it, idf, cache));
+      if (score >= bestScore) { best = c; bestScore = score; }
     }
-    if (!placed) clusters.push({ id: `c${clusters.length + 1}`, seed: a, items: [a] });
+    if (best) best.items.push(a);
+    else clusters.push({ id: `c${clusters.length + 1}`, seed: a, items: [a] });
   }
   for (const c of clusters) c.provenance = provenanceOf(c.items);
   return clusters;
@@ -88,6 +96,13 @@ export function provenanceOf(items) {
 
   return {
     confidence, confidence_reason,
+    // Each outlet's own headline, published under the story. Grouping two
+    // reports as one event is a judgement, and a lexical one at that; showing
+    // the headlines lets a reader catch a grouping the code got wrong instead
+    // of taking the corroboration count on trust.
+    headlines: items.slice(0, 8).map((it) => ({
+      source: it.sourceName, country: it.country || null, title: it.title, url: it.link,
+    })),
     independent_count: independent.length,
     country_count: countries.size,
     countries: [...countries],

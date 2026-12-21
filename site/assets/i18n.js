@@ -2,6 +2,7 @@
    written in both languages by the curation stage. */
 window.I18N = {
   en: {
+    whatEachSaid: 'What each source published',
     toConflictMap: 'Conflict map →',
     skip: 'Skip to the stories',
     brand: 'Daily Brief',
@@ -53,6 +54,7 @@ window.I18N = {
   },
 
   ar: {
+    whatEachSaid: 'ما نشره كل مصدر',
     toConflictMap: '← خريطة النزاع',
     skip: 'الانتقال إلى الأخبار',
     brand: 'الموجز اليومي',

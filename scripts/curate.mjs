@@ -13,7 +13,7 @@ import './lib/proxy.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import Anthropic from '@anthropic-ai/sdk';
-import { clusterArticles, rankClusters } from './lib/cluster.mjs';
+import { clusterArticles, rankClusters, provenanceOf } from './lib/cluster.mjs';
 import { SYSTEM_PROMPT, buildUserMessage } from './lib/prompt.mjs';
 import { locate, coordsLookSane } from './lib/gazetteer.mjs';
 import { muscatDate } from './lib/util.mjs';
@@ -225,7 +225,22 @@ async function main() {
     }
 
     const category = ['oman', 'middle_east', 'economy', 'world'].includes(s.category) ? s.category : 'world';
-    const p = c.provenance;
+
+    // A desk may remove a report the clustering wrongly swept in. The counts
+    // are then recomputed from what is left, so a split can only ever lower
+    // the corroboration, never raise it.
+    let p = c.provenance;
+    if (Array.isArray(s.drop_urls) && s.drop_urls.length) {
+      const drop = new Set(s.drop_urls);
+      const kept = c.items.filter((it) => !drop.has(it.link));
+      if (kept.length && kept.length < c.items.length) {
+        p = provenanceOf(kept);
+        p.split_note = {
+          en: `${c.items.length - kept.length} report(s) grouped here by the matcher were removed at the desk as a different story.`,
+          ar: `أُزيل عند المكتب ${c.items.length - kept.length} من التقارير التي جمعها النظام هنا لأنها خبر مختلف.`,
+        };
+      }
+    }
 
     stories.push({
       id: `${editionDate}-${c.id}`,
@@ -254,6 +269,8 @@ async function main() {
              : o.tier === 'wire' ? 'wire service' : null,
         links: o.links.slice(0, 3),
       })),
+      headlines: p.headlines || [],
+      split_note: p.split_note || null,
       first_reported: p.earliest,
       last_reported: p.latest,
 
