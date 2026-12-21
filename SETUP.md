@@ -11,9 +11,11 @@ service you need beyond the API key.
 |---|---|---|
 | **GitHub** — github.com | Holds the code, runs the 06:30 job, serves the site | Free |
 | **Anthropic Console** — console.anthropic.com | The one paid thing: writing the summaries | ~$0.50–$2 a month |
+| **Alpha Vantage** — alphavantage.co *(optional)* | Brent, WTI and gold prices | Free |
 
-That is the whole list. GDELT, Stooq, the World Bank API and every RSS feed are free and need
-no account, no key and no sign-up.
+GDELT, the World Bank API, the ECB rates and every RSS feed are free and need no account, no
+key and no sign-up. Alpha Vantage needs a free key but no card; skip it and the oil and gold
+tiles simply read "no published figure".
 
 ---
 
@@ -59,6 +61,15 @@ In your repository on GitHub:
 |---|---|
 | Name | `ANTHROPIC_API_KEY` |
 | Secret | your `sk-ant-…` key |
+
+**Optional second secret** — for the oil and gold prices. Get the key at
+**alphavantage.co/support/#api-key**: an email address, no card, instant. Then add it the same
+way:
+
+| Field | Value |
+|---|---|
+| Name | `ALPHAVANTAGE_API_KEY` |
+| Secret | your Alpha Vantage key |
 
 **Optional**, on the *Variables* tab beside it — only if you want to change the defaults:
 
@@ -142,3 +153,5 @@ acts or the Ministry of Finance publishes, so you know when to come back.
 | Site builds but is empty | Pages source is set to "Deploy from a branch" instead of "GitHub Actions". |
 | Deploy fails on permissions | Step 6. |
 | Costs more than expected | Set `CLAUDE_MODEL` to `claude-sonnet-5-5`, or lower `MAX_CLUSTERS`. |
+| Oil and gold tiles say "no published figure" | `ALPHAVANTAGE_API_KEY` is not set, or its 25-a-day free limit was reached. |
+| GDELT returns 429 | Its free rate limit. The harvester already retries three times; re-run the workflow. |

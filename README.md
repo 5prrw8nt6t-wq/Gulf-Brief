@@ -70,16 +70,30 @@ which does not exist.
 
 Two different kinds, never mixed:
 
-* **Markets strip** — Brent, WTI, gold and the dollar index from Stooq (free, keyless,
-  end-of-day). The **MSX 30** has no free machine-readable feed; the strip says so and links
-  to the exchange rather than printing a number it cannot stand behind.
+* **Markets strip** — Brent and WTI from Alpha Vantage, which republishes the **US Energy
+  Information Administration's** own daily series; gold as XAU/USD; and EUR/USD from the
+  **European Central Bank's** published reference rates, via Frankfurter (free, keyless).
 * **Oman band** — the World Bank Indicators API (free, keyless, official): inflation, real GDP
-  growth, the current account, government debt and reserves. These are **annual** series and
-  lag; the tile shows the year of the reading.
+  growth, the current account, exports as a share of GDP, and reserves. These are **annual**
+  series and lag; the tile shows the year of the reading.
 
-Ratings and the in-year budget are not published free and machine-readable anywhere. They live
-in `config/oman-indicators.json` with their own as-of dates, and read **"no published figure"**
-until you fill them in. Nothing in this pipeline is ever estimated or carried forward.
+Three deliberate absences, each of which the page states rather than papers over:
+
+* **MSX 30** — the Muscat exchange publishes no free machine-readable index feed. The strip
+  says so and links to the exchange.
+* **Government debt and the fiscal balance** — the World Bank carries no such series for Oman
+  at all. They come from the Ministry of Finance's monthly bulletin, by hand.
+* **Credit ratings** — no agency publishes a free API.
+
+Those live in `config/oman-indicators.json` with their own as-of dates and read
+**"no published figure"** until you fill them in. Nothing in this pipeline is ever estimated,
+interpolated or carried forward.
+
+> **A note on Stooq.** The obvious free keyless quote source used to be Stooq's CSV endpoint.
+> It now serves a JavaScript bot check instead, so it is gone. Alpha Vantage's free tier needs
+> a key — free, thirty seconds to get, 25 calls a day against the three this job makes. Without
+> `ALPHAVANTAGE_API_KEY` the oil and gold tiles read "no published figure" and everything else
+> still works.
 
 ---
 
@@ -109,6 +123,7 @@ not an edition to read.
 | Variable | Where | Default |
 |---|---|---|
 | `ANTHROPIC_API_KEY` | GitHub **Secret** — never in the repo | — |
+| `ALPHAVANTAGE_API_KEY` | GitHub **Secret** (optional — oil and gold prices) | — |
 | `CLAUDE_MODEL` | GitHub **Variable** (optional) | `claude-opus-5-5` |
 | `CLAUDE_EFFORT` | GitHub **Variable** (optional) | `medium` |
 | `WINDOW_HOURS` | workflow input | `36` |
@@ -144,3 +159,19 @@ or silently changed by someone else's server. Run `npm run vendor` only when bum
 ## Setup
 
 See **[SETUP.md](SETUP.md)** — accounts, keys, and where each one goes.
+
+
+---
+
+## Behind a proxy
+
+`scripts/lib/proxy.mjs` re-execs the fetching scripts with Node's `NODE_USE_ENV_PROXY` when
+`HTTPS_PROXY` is set — Node's built-in `fetch` otherwise ignores it, and the failure looks like
+DNS rather than a proxy problem. It is a no-op when no proxy is configured, which is the case
+on GitHub Actions.
+
+## A known rate limit
+
+GDELT is free and asks for no more than one request every five seconds. The harvester paces
+itself at eight and retries three times with a growing wait. From a shared or cloud IP you may
+still see `HTTP 429`; a GitHub Actions runner gets its own address and rarely does.

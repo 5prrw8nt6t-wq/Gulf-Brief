@@ -30,12 +30,16 @@
     if (state.edition) renderAll();
   }
 
-  function fmtNum(v, unit) {
+  function fmtNum(v, unit, dp) {
     if (v == null) return '—';
     const n = Number(v);
     if (!Number.isFinite(n)) return String(v);
     const abs = Math.abs(n);
-    const opts = abs >= 1000 ? { maximumFractionDigits: 0 }
+    // A figure published to one decimal reads as 1.0, not 1 — the precision is
+    // part of what was published.
+    const opts = Number.isInteger(dp)
+      ? { minimumFractionDigits: dp, maximumFractionDigits: dp }
+      : abs >= 1000 ? { maximumFractionDigits: 0 }
       : abs >= 100 ? { maximumFractionDigits: 1 }
       : { maximumFractionDigits: 2 };
     const s = new Intl.NumberFormat(state.lang === 'ar' ? 'ar-OM' : 'en-GB', opts).format(n);
@@ -74,7 +78,7 @@
       const chg = m.change_pct == null ? ''
         : `<span class="q-chg ${dir}">${arrow} ${fmtNum(Math.abs(m.change_pct))}%</span>`;
       return `<div class="q"><span class="q-label">${esc(label)}</span>`
-        + `<span class="q-val">${fmtNum(m.value)}</span>${chg}</div>`;
+        + `<span class="q-val">${fmtNum(m.value, null, m.dp)}</span>${chg}</div>`;
     }).join('');
   }
 
@@ -126,7 +130,7 @@
         const arrow = rising ? '▲' : '▼';
         const since = x.previous_as_of ? ` (${esc(x.previous_as_of)})` : '';
         delta = `<div class="tile-delta ${cls}"><span aria-hidden="true">${arrow}</span>`
-          + `${rising ? '+' : '−'}${fmtNum(Math.abs(x.change_abs))}${since}</div>`;
+          + `${rising ? '+' : '−'}${fmtNum(Math.abs(x.change_abs), null, x.dp)}${since}</div>`;
       } else if (x.change_pct != null) {
         const cls = x.change_pct > 0 ? 'up' : x.change_pct < 0 ? 'down' : 'flat';
         const arrow = x.change_pct > 0 ? '▲' : x.change_pct < 0 ? '▼' : '–';
@@ -138,7 +142,7 @@
         : (x.change_abs < 0 ? '#eb6263' : '#53c556');
 
       return `<div class="tile"><div class="tile-label">${esc(label)}</div>`
-        + `<div class="tile-value">${fmtNum(x.value, unit)}</div>`
+        + `<div class="tile-value">${fmtNum(x.value, unit, x.dp)}</div>`
         + delta
         + (x.trend ? sparkline(x.trend, x.change_abs == null ? '#5aa9ff' : colour) : '')
         + `<div class="tile-foot">${x.as_of ? esc(window.t('asOf')) + ' ' + esc(x.as_of) + ' · ' : ''}${link}</div></div>`;

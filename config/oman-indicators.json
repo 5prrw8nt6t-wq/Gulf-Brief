@@ -1,6 +1,7 @@
 {
   "_readme": [
-    "Figures that no free machine-readable source publishes. Each is passed straight",
+    "Figures that no free machine-readable source publishes. The World Bank carries no",
+    "government-debt or fiscal-balance series for Oman at all, so those come from here.",
     "through to the site with its own as-of date and official link, and is shown as",
     "'awaiting' until you fill it in. Nothing here is ever estimated by the build.",
     "Update these when the Ministry of Finance publishes its monthly bulletin or a",
@@ -39,6 +40,18 @@
       "outlook": null,
       "attribution": "S&P Global Ratings",
       "url": "https://www.spglobal.com/ratings/en/"
+    },
+    {
+      "key": "govt_debt",
+      "label": "Government debt",
+      "label_ar": "الدين الحكومي",
+      "kind": "number",
+      "unit": "% of GDP",
+      "unit_ar": "% من الناتج",
+      "value": null,
+      "as_of": null,
+      "attribution": "Ministry of Finance (Oman) / IMF Article IV",
+      "url": "https://www.imf.org/en/Countries/OMN"
     },
     {
       "key": "budget_oil_price",

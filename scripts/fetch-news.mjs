@@ -3,6 +3,7 @@
 // blocked host, and writes one flat list of candidate articles. Does no judging:
 // deduplication, cross-checking and summarising all happen in stage 3.
 
+import './lib/proxy.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { allFeeds, BY_ID, isBlockedHost } from './lib/sources.mjs';
@@ -53,7 +54,13 @@ async function fetchGdelt(query) {
   const url = `${GDELT}?query=${encodeURIComponent(query.q)}`
             + `&mode=artlist&maxrecords=75&format=json&sort=datedesc`
             + `&timespan=${WINDOW_HOURS}h`;
-  const res = await fetchText(url, { timeout: 30000, label: `gdelt:${query.id}` });
+  // GDELT is free and asks to be queried gently. One patient retry on a 429 costs
+  // ten seconds and is the difference between an edition and an empty page.
+  let res = await fetchText(url, { timeout: 40000, label: `gdelt:${query.id}` });
+  for (let attempt = 0; attempt < 3 && !res.ok; attempt++) {
+    await new Promise((r) => setTimeout(r, 10000 * (attempt + 1)));
+    res = await fetchText(url, { timeout: 40000, label: `gdelt:${query.id}` });
+  }
   if (!res.ok) return { ...res, items: [] };
   let data;
   try { data = JSON.parse(res.text); }
@@ -160,7 +167,7 @@ async function main() {
         via: 'gdelt',
       });
     }
-    await new Promise((r2) => setTimeout(r2, 1500)); // GDELT asks for gentle pacing
+    await new Promise((r2) => setTimeout(r2, 8000)); // GDELT asks for one request per 5s
   }
 
   articles.sort((a, b) => (Date.parse(b.published || 0) || 0) - (Date.parse(a.published || 0) || 0));

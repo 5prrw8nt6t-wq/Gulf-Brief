@@ -8,66 +8,113 @@
 // Anything we cannot fetch is emitted as {available:false} with a reason and the
 // official URL. Nothing is ever estimated, interpolated or carried forward.
 
+import './lib/proxy.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fetchText } from './lib/rss.mjs';
 
 const OUT = process.env.MARKETS_OUT || 'build/markets.json';
 
-// ----------------------------------------------------------------- Stooq
-// CSV: symbol,date,time,open,high,low,close,volume
-const STOOQ = 'https://stooq.com/q/l/?s=%S&f=sd2t2ohlcv&h&e=csv';
+// ------------------------------------------------------------ oil & metals
+// Stooq used to serve a free keyless CSV quote; it now puts a JavaScript bot check
+// in front of its quote pages, so it is gone as a source. The remaining legal,
+// free options for a daily oil print need a free API key.
+//
+// Alpha Vantage: free tier, 25 calls a day (this job uses three), and its BRENT and
+// WTI series are the US Energy Information Administration's own. Without a key the
+// tiles say so and link to the source rather than print a number.
+const AV = 'https://www.alphavantage.co/query';
+const AV_KEY = process.env.ALPHAVANTAGE_API_KEY || '';
 
-const INSTRUMENTS = [
-  { key: 'brent', symbol: 'cb.f', label: 'Brent crude',  label_ar: 'خام برنت',      unit: 'USD/bbl', unit_ar: 'دولار/برميل', dp: 2,
-    source: 'Stooq (ICE Brent front month)', url: 'https://stooq.com/q/?s=cb.f', why: 'Oman budget pivot' },
-  { key: 'wti',   symbol: 'cl.f', label: 'WTI crude',    label_ar: 'خام غرب تكساس', unit: 'USD/bbl', unit_ar: 'دولار/برميل', dp: 2,
-    source: 'Stooq (NYMEX WTI front month)', url: 'https://stooq.com/q/?s=cl.f' },
-  { key: 'gold',  symbol: 'gc.f', label: 'Gold',         label_ar: 'الذهب',         unit: 'USD/oz',  unit_ar: 'دولار/أونصة', dp: 2,
-    source: 'Stooq (COMEX gold front month)', url: 'https://stooq.com/q/?s=gc.f' },
-  { key: 'usd',   symbol: 'dx.f', label: 'US dollar index', label_ar: 'مؤشر الدولار', unit: 'DXY', unit_ar: 'مؤشر', dp: 2,
-    source: 'Stooq (ICE US Dollar Index)', url: 'https://stooq.com/q/?s=dx.f' },
+const OIL = [
+  { key: 'brent', fn: 'BRENT', label: 'Brent crude', label_ar: 'خام برنت',
+    unit: 'USD/bbl', unit_ar: 'دولار/برميل', dp: 2, why: 'Oman budget pivot',
+    source: 'Alpha Vantage (US Energy Information Administration series)',
+    url: 'https://www.eia.gov/dnav/pet/hist/RBRTED.htm' },
+  { key: 'wti', fn: 'WTI', label: 'WTI crude', label_ar: 'خام غرب تكساس',
+    unit: 'USD/bbl', unit_ar: 'دولار/برميل', dp: 2,
+    source: 'Alpha Vantage (US Energy Information Administration series)',
+    url: 'https://www.eia.gov/dnav/pet/hist/RWTCD.htm' },
 ];
 
-function parseStooqCsv(csv) {
-  const lines = csv.trim().split(/\r?\n/);
-  if (lines.length < 2) return null;
-  const head = lines[0].toLowerCase().split(',');
-  const row = lines[1].split(',');
-  const get = (name) => {
-    const i = head.indexOf(name);
-    return i === -1 ? null : row[i];
-  };
-  const close = parseFloat(get('close'));
-  const open = parseFloat(get('open'));
-  if (!Number.isFinite(close)) return null;
+function noKey(base) {
+  return { ...base, available: false,
+    reason: 'no ALPHAVANTAGE_API_KEY set — free key at alphavantage.co/support/#api-key' };
+}
+
+async function fetchOil(inst) {
+  const base = { key: inst.key, label: inst.label, label_ar: inst.label_ar,
+                 unit: inst.unit, unit_ar: inst.unit_ar, source: inst.source,
+                 url: inst.url, why: inst.why || null, dp: inst.dp };
+  if (!AV_KEY) return noKey(base);
+  const url = `${AV}?function=${inst.fn}&interval=daily&apikey=${encodeURIComponent(AV_KEY)}`;
+  const res = await fetchText(url, { timeout: 25000, label: inst.key });
+  if (!res.ok) return { ...base, available: false, reason: res.error };
+  let data;
+  try { data = JSON.parse(res.text); } catch { return { ...base, available: false, reason: 'unparseable response' }; }
+  if (data.Note || data.Information) {
+    return { ...base, available: false, reason: 'Alpha Vantage rate limit reached for today' };
+  }
+  const rows = (data.data || [])
+    .filter((d) => d && d.value != null && d.value !== '.' && Number.isFinite(Number(d.value)))
+    .slice(0, 30);
+  if (!rows.length) return { ...base, available: false, reason: 'no observation published' };
+  const latest = Number(rows[0].value);
+  const prev = rows[1] ? Number(rows[1].value) : null;
+  const changeAbs = prev == null ? null : latest - prev;
   return {
-    close,
-    open: Number.isFinite(open) ? open : null,
-    date: get('date') || null,
-    time: get('time') || null,
+    ...base, available: true,
+    value: Number(latest.toFixed(inst.dp)),
+    change_abs: changeAbs == null ? null : Number(changeAbs.toFixed(inst.dp)),
+    change_pct: changeAbs == null || !prev ? null : Number(((changeAbs / prev) * 100).toFixed(2)),
+    change_basis: 'previous published close',
+    as_of: rows[0].date || null,
+    trend: rows.slice(0, 14).map((r) => Number(Number(r.value).toFixed(inst.dp))).reverse(),
   };
 }
 
-async function fetchInstrument(inst) {
-  const res = await fetchText(STOOQ.replace('%S', inst.symbol), { timeout: 20000, label: inst.key });
-  const base = {
-    key: inst.key, label: inst.label, label_ar: inst.label_ar, unit: inst.unit, unit_ar: inst.unit_ar || null,
-    source: inst.source, url: inst.url, why: inst.why || null,
-  };
+async function fetchGold() {
+  const base = { key: 'gold', label: 'Gold', label_ar: 'الذهب', unit: 'USD/oz',
+                 unit_ar: 'دولار/أونصة',
+                 source: 'Alpha Vantage (XAU/USD)', url: 'https://www.lbma.org.uk/prices-and-data', dp: 2 };
+  if (!AV_KEY) return noKey(base);
+  const url = `${AV}?function=CURRENCY_EXCHANGE_RATE&from_currency=XAU&to_currency=USD`
+            + `&apikey=${encodeURIComponent(AV_KEY)}`;
+  const res = await fetchText(url, { timeout: 25000, label: 'gold' });
   if (!res.ok) return { ...base, available: false, reason: res.error };
-  const p = parseStooqCsv(res.text);
-  if (!p) return { ...base, available: false, reason: 'no quote in response (market closed or symbol retired)' };
-  const changeAbs = p.open != null ? p.close - p.open : null;
-  return {
-    ...base,
-    available: true,
-    value: Number(p.close.toFixed(inst.dp)),
-    change_abs: changeAbs == null ? null : Number(changeAbs.toFixed(inst.dp)),
-    change_pct: changeAbs == null || !p.open ? null : Number(((changeAbs / p.open) * 100).toFixed(2)),
-    change_basis: 'session open to last',
-    as_of: [p.date, p.time].filter(Boolean).join(' ') || null,
-  };
+  let data;
+  try { data = JSON.parse(res.text); } catch { return { ...base, available: false, reason: 'unparseable response' }; }
+  const r = data['Realtime Currency Exchange Rate'];
+  const v = r && Number(r['5. Exchange Rate']);
+  if (!Number.isFinite(v)) {
+    return { ...base, available: false, reason: 'XAU not served on the free tier' };
+  }
+  return { ...base, available: true, value: Number(v.toFixed(2)),
+           change_abs: null, change_pct: null, as_of: (r['6. Last Refreshed'] || '').slice(0, 10) };
+}
+
+// --------------------------------------------------------------------- FX
+// Frankfurter serves the European Central Bank's published reference rates. Free,
+// keyless, no terms to breach. Reported as EUR/USD, which is what it is — a made-up
+// "dollar index" from one cross would be a number pretending to be an index.
+// The rial is pegged, so the dollar is the rial: 1 USD = 0.3845 OMR, unchanged
+// since 1986.
+async function fetchFx() {
+  const base = { key: 'eurusd', label: 'Euro / US dollar', label_ar: 'اليورو / الدولار',
+                 unit: 'USD per EUR', unit_ar: 'دولار لكل يورو',
+                 source: 'European Central Bank reference rate, via Frankfurter',
+                 url: 'https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html',
+                 note: 'The Omani rial is pegged at 1 USD = 0.3845 OMR.', dp: 4 };
+  const res = await fetchText('https://api.frankfurter.dev/v1/latest?base=EUR&symbols=USD',
+                              { timeout: 20000, label: 'eurusd' });
+  if (!res.ok) return { ...base, available: false, reason: res.error };
+  try {
+    const d = JSON.parse(res.text);
+    const v = d?.rates?.USD;
+    if (!Number.isFinite(v)) return { ...base, available: false, reason: 'no rate in response' };
+    return { ...base, available: true, value: Number(v.toFixed(4)),
+             change_abs: null, change_pct: null, as_of: d.date || null };
+  } catch { return { ...base, available: false, reason: 'unparseable response' }; }
 }
 
 // --------------------------------------------------------- Muscat exchange
@@ -117,9 +164,11 @@ const WB_INDICATORS = [
   { key: 'current_account', code: 'BN.CAB.XOKA.GD.ZS', label: 'Current account balance',
     label_ar: 'رصيد الحساب الجاري', unit: '% of GDP', unit_ar: '% من الناتج', dp: 1, good: 'up',
     attribution: 'World Bank / IMF', url: 'https://data.worldbank.org/indicator/BN.CAB.XOKA.GD.ZS?locations=OM' },
-  { key: 'govt_debt', code: 'GC.DOD.TOTL.GD.ZS', label: 'Central government debt',
-    label_ar: 'دين الحكومة المركزية', unit: '% of GDP', unit_ar: '% من الناتج', dp: 1, good: 'down',
-    attribution: 'World Bank / Ministry of Finance', url: 'https://data.worldbank.org/indicator/GC.DOD.TOTL.GD.ZS?locations=OM' },
+  // The World Bank publishes no government-debt or fiscal-balance series for Oman.
+  // Those two live in config/oman-indicators.json, from the Ministry of Finance.
+  { key: 'exports', code: 'NE.EXP.GNFS.ZS', label: 'Exports of goods and services',
+    label_ar: 'صادرات السلع والخدمات', unit: '% of GDP', unit_ar: '% من الناتج', dp: 1, good: 'up',
+    attribution: 'World Bank / NCSI', url: 'https://data.worldbank.org/indicator/NE.EXP.GNFS.ZS?locations=OM' },
   { key: 'reserves', code: 'FI.RES.TOTL.CD', label: 'Total reserves',
     label_ar: 'إجمالي الاحتياطيات', unit: 'USD', dp: 1, good: 'up', scale: 1e9, scale_unit: 'USD bn', unit_ar: 'مليار دولار',
     attribution: 'World Bank / Central Bank of Oman', url: 'https://data.worldbank.org/indicator/FI.RES.TOTL.CD?locations=OM' },
@@ -129,7 +178,7 @@ async function fetchWorldBank(ind) {
   const url = `${WB}/${ind.code}?format=json&per_page=12&mrnev=6`;
   const base = {
     key: ind.key, label: ind.label, label_ar: ind.label_ar,
-    unit: ind.scale_unit || ind.unit, unit_ar: ind.unit_ar || null, good: ind.good,
+    unit: ind.scale_unit || ind.unit, unit_ar: ind.unit_ar || null, good: ind.good, dp: ind.dp,
     attribution: ind.attribution, url: ind.url, official: true,
   };
   const res = await fetchText(url, { timeout: 25000, label: ind.key });
@@ -181,8 +230,14 @@ async function readManual() {
 }
 
 async function main() {
-  const [instruments, msx, wb, manual] = await Promise.all([
-    Promise.all(INSTRUMENTS.map(fetchInstrument)),
+  // Alpha Vantage's free tier is rate-limited per minute, so the oil calls are
+  // sequential; everything else can go at once.
+  const oil = [];
+  for (const inst of OIL) oil.push(await fetchOil(inst));
+  const gold = await fetchGold();
+
+  const [fx, msx, wb, manual] = await Promise.all([
+    fetchFx(),
     fetchMsx(),
     Promise.all(WB_INDICATORS.map(fetchWorldBank)),
     readManual(),
@@ -190,7 +245,7 @@ async function main() {
 
   const payload = {
     fetched_at: new Date().toISOString(),
-    markets: [...instruments, msx],
+    markets: [...oil, gold, fx, msx],
     oman_indicators: [...wb, ...manual],
   };
 

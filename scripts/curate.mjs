@@ -9,6 +9,7 @@
 // A banned-word sweep runs over everything the model writes, in both languages, and
 // the forbidden-vocabulary list is applied after the fact as well as in the prompt.
 
+import './lib/proxy.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import Anthropic from '@anthropic-ai/sdk';
