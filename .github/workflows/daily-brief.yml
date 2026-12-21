@@ -63,8 +63,12 @@ jobs:
         env:
           # Free, non-commercial registration at acleddata.com/register.
           # Settings -> Secrets and variables -> Actions. Never hard-code these.
+          # Whichever pair ACLED issued you. The script tries them in this order
+          # and says plainly in the edition if none is set.
           ACLED_API_KEY: ${{ secrets.ACLED_API_KEY }}
           ACLED_EMAIL: ${{ secrets.ACLED_EMAIL }}
+          ACLED_USERNAME: ${{ secrets.ACLED_USERNAME }}
+          ACLED_PASSWORD: ${{ secrets.ACLED_PASSWORD }}
           CONFLICT_WINDOW_DAYS: ${{ vars.CONFLICT_WINDOW_DAYS || '30' }}
         run: npm run fetch:conflict
 
