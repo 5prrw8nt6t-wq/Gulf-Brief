@@ -298,6 +298,7 @@
       ${h.feeds_ok ?? 0}/${h.feeds_total ?? 0} ${esc(window.t('feedsOk'))}
       ${state.edition.counts && state.edition.counts.harvested ? ` · ${state.edition.counts.harvested} articles harvested` : ''}
       ${state.edition.curation && state.edition.curation.model ? ` · curated by ${esc(state.edition.curation.model)}` : ''}
+      ${state.edition.curation && state.edition.curation.mode === 'desk' ? ' · curated by hand at the desk, not by the scheduled model step' : ''}
       ${feeds.length ? `<details><summary>${esc(window.t('showDetail'))}</summary>
         <table><tbody>${rows}</tbody></table></details>` : ''}`;
   }
@@ -325,11 +326,15 @@
 
   // ─────────────────────────────── loading ──────────────────────────────────
   async function loadEdition(dateOrLatest) {
+    state.wanted = dateOrLatest;
     const url = dateOrLatest === 'latest' ? 'data/latest.json' : `data/editions/${dateOrLatest}.json`;
     const res = await fetch(url, { cache: 'no-cache' });
     if (!res.ok) throw new Error(`could not load edition (${res.status})`);
     state.edition = await res.json();
-    state.selected = (state.edition.stories || [])[0]?.id || null;
+    const stories = state.edition.stories || [];
+    const keep = state.restoreSelected && stories.some((x) => x.id === state.restoreSelected);
+    state.selected = keep ? state.restoreSelected : stories[0]?.id || null;
+    state.restoreSelected = null;
     renderAll();
     if (state.globeReady) {
       window.BriefGlobe.setStories(visibleStories());
@@ -349,13 +354,32 @@
     } catch {}
   }
 
+  // A reader can export the page as Markdown, which copies the DOM. The list
+  // shows only the current filter, so hand over the whole edition instead.
+  addEventListener('claude:export', (e) => {
+    if (!state.edition) return;
+    const rows = (state.edition.stories || []).map((s) => ({
+      Category: window.t(CAT_KEY[s.category]) || s.category,
+      Confidence: s.confidence,
+      Headline: L(s.headline),
+      Summary: L(s.summary),
+      'Why it matters': L(s.why_it_matters),
+      When: s.latest_at || '',
+      Sources: (s.sources || []).map((x) => `${x.name} (${x.country})`).join('; '),
+      Links: (s.sources || []).map((x) => x.url).join(' '),
+    }));
+    try { e.detail.setRows('#story-list', rows); } catch {}
+  });
+
   function showError(err) {
     $('#story-panel').innerHTML = `<div class="panel-empty"><p>${esc(err.message || String(err))}</p></div>`;
     console.error(err);
   }
 
-  async function start() {
+  async function start(restore) {
     try { state.lang = localStorage.getItem('brief-lang') || 'en'; } catch {}
+    if (restore && restore.lang) state.lang = restore.lang;
+    if (restore && restore.filter) state.filter = restore.filter;
     applyLang();
 
     $$('[data-setlang]').forEach((b) => b.addEventListener('click', () => {
@@ -387,9 +411,32 @@
       });
 
     await loadArchive();
-    await loadEdition('latest').catch(showError);
+
+    if (restore && restore.selected) state.restoreSelected = restore.selected;
+    $$('[data-filter]').forEach((x) => x.classList.toggle('is-on', x.dataset.filter === state.filter));
+    const sel = $('#archive-select');
+    const wanted = (restore && restore.edition) || 'latest';
+    if (wanted !== 'latest' && sel && [...sel.options].some((o) => o.value === wanted)) sel.value = wanted;
+    await loadEdition(wanted).catch(() => loadEdition('latest').catch(showError));
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
-  else start();
+  // The page keeps its own state (language, filter, open story, chosen edition);
+  // hand it back when a new version reloads the page under the reader.
+  const hot = window.claude && window.claude.hot;
+  if (hot && hot.snapshot) {
+    hot.snapshot(() => ({
+      lang: state.lang,
+      filter: state.filter,
+      selected: state.selected,
+      edition: state.wanted || 'latest',
+    }));
+  }
+
+  function boot() {
+    if (hot && hot.ready) hot.ready((d) => start(d || {}).catch(showError));
+    else start((hot && hot.data) || {}).catch(showError);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
 })();

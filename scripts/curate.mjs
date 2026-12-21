@@ -168,9 +168,17 @@ async function main() {
   console.log(`[curate] ${raw.articles.length} articles -> ${clusters.length} candidate clusters`);
 
   const hasKey = !!(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
+  const deskFile = process.env.CURATION_FILE || '';
   let parsed, meta;
 
-  if (!hasKey) {
+  if (deskFile) {
+    // Desk override: an editor's own selection, in the same shape the model returns.
+    // It goes through every check below — neutrality sweep, coordinate check, and the
+    // confidence badges, which are still computed from the sources and not from this file.
+    parsed = JSON.parse(await fs.readFile(deskFile, 'utf8'));
+    meta = { mode: 'desk', model: null, usage: null, fell_back: false, source_file: path.basename(deskFile) };
+    console.log(`[curate] desk override: ${parsed.stories?.length || 0} stories from ${deskFile}`);
+  } else if (!hasKey) {
     console.warn('[curate] no ANTHROPIC_API_KEY — building an unsummarised technical edition');
     parsed = stubCurate(clusters);
     meta = { mode: 'stub', model: null, usage: null, fell_back: false };
@@ -200,11 +208,17 @@ async function main() {
 
     // --- coordinates: trust, but verify against the gazetteer
     let lat = Number(s.lat), lng = Number(s.lng), coordSource = 'model';
-    const g = locate(s.place_en || '') || locate(s.headline_en || '');
+    // Two different readings. The place name is the only one that may overrule a
+    // coordinate; the headline is a last resort for supplying one, because a headline
+    // routinely names a second country ("Ukraine says ... Crimean Bridge") and would
+    // otherwise drag the marker to the wrong capital.
+    const gPlace = locate(s.place_en || '');
+    const g = gPlace || locate(s.headline_en || '');
     if (!coordsLookSane(lat, lng)) {
       if (g) { lat = g.lat; lng = g.lng; coordSource = 'gazetteer'; }
       else { rejected.push({ cluster_id: s.cluster_id, reason: 'no usable coordinates' }); continue; }
-    } else if (g) {
+    } else if (gPlace) {
+      const g = gPlace;
       // More than ~550 km from the gazetteer's reading of the same place name: prefer ours.
       const dLat = Math.abs(lat - g.lat), dLng = Math.abs(lng - g.lng);
       if (dLat > 5 || dLng > 5) { lat = g.lat; lng = g.lng; coordSource = 'gazetteer (model coordinate disagreed)'; }
