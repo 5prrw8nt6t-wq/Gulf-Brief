@@ -1,9 +1,15 @@
-name: Daily brief
+name: Brief
 
 on:
   schedule:
-    # 06:30 Asia/Muscat (UTC+4, no daylight saving) = 02:30 UTC.
-    # GitHub may start a scheduled run a few minutes late under load.
+    # Through the day, every fifteen minutes: a short harvest and rebuild, so
+    # the page is current rather than yesterday's. GitHub queues scheduled runs
+    # and will start them late, and drop them, under load — treat the interval
+    # as "usually within fifteen to thirty minutes", never as a guarantee. The
+    # page shows the real build time, so a missed run is visible.
+    - cron: '*/15 * * * *'
+    # 06:30 Asia/Muscat (UTC+4, no daylight saving) = 02:30 UTC. The day's
+    # edition proper: a wider window, so the morning brief carries the night.
     - cron: '30 2 * * *'
   workflow_dispatch:
     inputs:
@@ -30,6 +36,13 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    env:
+      # The quarter-hourly runs look back six hours; the 06:30 edition and a
+      # run started by hand look back as far as they are told to.
+      WINDOW_HOURS: >-
+        ${{ inputs.window_hours
+            || (github.event.schedule == '30 2 * * *' && '36')
+            || '6' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -41,8 +54,6 @@ jobs:
       - run: npm ci --omit=dev
 
       - name: Harvest the approved sources
-        env:
-          WINDOW_HOURS: ${{ inputs.window_hours || '36' }}
         run: npm run fetch:news
 
       - name: Pull market prices and official indicators

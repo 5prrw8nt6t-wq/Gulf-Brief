@@ -2,6 +2,12 @@
    written in both languages by the curation stage. */
 window.I18N = {
   en: {
+    updated: 'Updated',
+    justNow: 'just now',
+    minsAgo: '{n} min ago',
+    hoursAgo: '{n} h ago',
+    daysAgo: '{n} days ago',
+    staleNote: 'the scheduled job has not run',
     whatEachSaid: 'What each source published',
     toConflictMap: 'Conflict map →',
     skip: 'Skip to the stories',
@@ -54,6 +60,12 @@ window.I18N = {
   },
 
   ar: {
+    updated: 'حُدِّثت',
+    justNow: 'الآن',
+    minsAgo: 'قبل {n} دقيقة',
+    hoursAgo: 'قبل {n} ساعة',
+    daysAgo: 'قبل {n} يومًا',
+    staleNote: 'لم تُنفَّذ المهمة المجدولة',
     whatEachSaid: 'ما نشره كل مصدر',
     toConflictMap: '← خريطة النزاع',
     skip: 'الانتقال إلى الأخبار',

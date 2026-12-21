@@ -161,8 +161,8 @@ export const SOURCES = [
     country: 'OM', tier: 'local', independent: true,
     home: 'https://timesofoman.com/',
     feeds: [
-      { url: 'https://timesofoman.com/feeds/rss', scope: 'oman' },
-      { url: 'https://timesofoman.com/rss', scope: 'oman' },
+      // Verified 21 Dec 2026: /feeds/rss and /rss both 404; /feed is the live one.
+      { url: 'https://timesofoman.com/feed', scope: 'oman' },
     ],
   },
   {

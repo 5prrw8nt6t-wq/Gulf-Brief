@@ -556,3 +556,28 @@ tr.daily-row td { padding: 0 8px 12px 0; border-bottom: 1px solid var(--surface-
 }
 .headlines li a { color: var(--ink-2); display: block; margin-top: 2px; }
 .headlines li a:hover { color: var(--ui); }
+
+/* How current the page is. Shown always, not only when something is wrong:
+   a brief that quietly goes stale is worse than one that admits it. */
+.freshness {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-size: 12px; color: var(--ink-2); white-space: nowrap;
+  padding: 6px 11px; border: 1px solid var(--surface-3); border-radius: 999px;
+  transition: border-color .4s, color .4s;
+}
+.freshness .pulse {
+  width: 7px; height: 7px; border-radius: 50%; background: var(--good-ink);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--good-ink) 60%, transparent);
+  animation: fresh-pulse 2.6s ease-out infinite;
+}
+.freshness.is-stale { border-color: var(--warning); color: var(--warning); }
+.freshness.is-stale .pulse { background: var(--warning); animation: none; }
+.freshness .stale-note { color: var(--ink-3); }
+.freshness.did-update { border-color: var(--good-ink); color: var(--good-ink); }
+@keyframes fresh-pulse {
+  0%   { box-shadow: 0 0 0 0 color-mix(in srgb, var(--good-ink) 55%, transparent); }
+  70%  { box-shadow: 0 0 0 7px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+@media (prefers-reduced-motion: reduce) { .freshness .pulse { animation: none; } }
+@media (max-width: 680px) { .freshness .stale-note { display: none; } }

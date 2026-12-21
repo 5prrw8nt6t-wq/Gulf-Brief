@@ -317,6 +317,7 @@
   }
 
   function renderAll() {
+    renderFreshness();
     renderMarkets();
     renderOman();
     renderList();
@@ -331,6 +332,55 @@
   }
 
   // ─────────────────────────────── loading ──────────────────────────────────
+
+  // ────────────────────────── staying current ──────────────────────────────
+  // The page is static, but the file under it is rewritten by the scheduled
+  // job. So the page asks for it again every ninety seconds and swaps the
+  // edition in place when the build stamp changes — no reload, no lost scroll
+  // position, and the reader is told how old what they are looking at is.
+  const POLL_MS = 90000;
+
+  function relTime(iso) {
+    if (!iso) return '';
+    const mins = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
+    if (mins < 1) return window.t('justNow');
+    if (mins < 60) return window.t('minsAgo').replace('{n}', fmtNum(mins, null, 0));
+    const hrs = Math.round(mins / 60);
+    if (hrs < 24) return window.t('hoursAgo').replace('{n}', fmtNum(hrs, null, 0));
+    return window.t('daysAgo').replace('{n}', fmtNum(Math.round(hrs / 24), null, 0));
+  }
+
+  function renderFreshness() {
+    const el = $('#freshness');
+    if (!el || !state.edition) return;
+    const built = state.edition.built_at;
+    const mins = built ? (Date.now() - Date.parse(built)) / 60000 : Infinity;
+    el.className = 'freshness' + (mins > 180 ? ' is-stale' : '');
+    el.innerHTML = `<span class="pulse"></span>${esc(window.t('updated'))} ${esc(relTime(built))}`
+      + (mins > 180 ? ` <span class="stale-note">${esc(window.t('staleNote'))}</span>` : '');
+  }
+
+  async function checkForUpdate() {
+    if (state.wanted && state.wanted !== 'latest') return;   // reader is in the archive
+    try {
+      const res = await fetch('data/latest.json', { cache: 'no-store' });
+      if (!res.ok) return;
+      const fresh = await res.json();
+      if (!fresh.built_at || fresh.built_at === (state.edition && state.edition.built_at)) return;
+      const keep = state.selected;
+      state.edition = fresh;
+      const stories = fresh.stories || [];
+      state.selected = stories.some((x) => x.id === keep) ? keep : (stories[0] || {}).id || null;
+      renderAll();
+      if (state.globeReady) {
+        window.BriefGlobe.setStories(visibleStories());
+        window.BriefGlobe.setActive(state.selected);
+      }
+      const el = $('#freshness');
+      if (el) { el.classList.add('did-update'); setTimeout(() => el.classList.remove('did-update'), 2200); }
+    } catch { /* offline, or the file is mid-write; the next tick tries again */ }
+  }
+
   async function loadEdition(dateOrLatest) {
     state.wanted = dateOrLatest;
     const url = dateOrLatest === 'latest' ? 'data/latest.json' : `data/editions/${dateOrLatest}.json`;
@@ -424,6 +474,12 @@
     const wanted = (restore && restore.edition) || 'latest';
     if (wanted !== 'latest' && sel && [...sel.options].some((o) => o.value === wanted)) sel.value = wanted;
     await loadEdition(wanted).catch(() => loadEdition('latest').catch(showError));
+
+    renderFreshness();
+    setInterval(renderFreshness, 30000);
+    setInterval(checkForUpdate, POLL_MS);
+    // Coming back to a tab left open overnight should not show yesterday.
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) checkForUpdate(); });
   }
 
   // The page keeps its own state (language, filter, open story, chosen edition);
