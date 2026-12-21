@@ -130,6 +130,18 @@ const OMAN_RE = /\b(oman|omani|muscat|salalah|sohar|duqm|nizwa|sultan haitham|ms
 const MIDEAST_RE = /\b(iran|iranian|tehran|israel|israeli|gaza|palestin|lebanon|beirut|hezbollah|syria|damascus|iraq|baghdad|yemen|houthi|sanaa|saudi|riyadh|qatar|doha|kuwait|bahrain|emirat|uae|abu dhabi|dubai|jordan|amman|hormuz|red sea)\b/i;
 const ECON_RE = /\b(oil|crude|brent|opec|gas|lng|inflation|gdp|budget|deficit|surplus|imf|world bank|moody|fitch|s&p|rating|bond|tariff|trade deal|export|import|central bank|interest rate|economy|economic|investment|stock|shares|index)\b/i;
 
+// The brief is for political, geopolitical and economic news. Wire feeds carry
+// a great deal that is none of those. This drops a story only when it looks
+// off-beat AND carries no political or economic signal at all, so "Gulf states
+// boycott the tournament" or "the club's Saudi takeover" still come through.
+const OFF_BEAT_RE = /\b(football|soccer|premier league|manchester united|liverpool|real madrid|barcelona|cricket|rugby|tennis|golf|olympic|formula one|f1 grand prix|nba|nfl|match|fixture|striker|goalkeeper|transfer window|box office|album|singer|actor|actress|celebrity|oscars|grammy|netflix|dies aged|obituary|horoscope|recipe|fashion week|dating|zodiac)\b/i;
+const POLITICS_RE = /\b(government|minister|president|prime minister|parliament|election|vote|war|military|troops|army|airstrike|missile|drone|sanction|treaty|summit|diplomat|embassy|border|protest|strike|court|trial|arrest|killed|wounded|casualt|refugee|ceasefire|coup|nuclear|intelligence|security council|united nations|policy|law|legislation|visit|talks|agreement|deal)\b/i;
+
+function offBeat(c) {
+  const text = c.items.map((i) => `${i.title} ${i.summary || ''}`).join(' ');
+  return OFF_BEAT_RE.test(text) && !POLITICS_RE.test(text) && !ECON_RE.test(text);
+}
+
 function stubCategory(c) {
   const text = c.items.map((i) => `${i.title} ${i.summary || ''}`).join(' ');
   const scope = c.items.map((i) => i.feedScope);
@@ -148,7 +160,8 @@ function stubCategory(c) {
 function stubCurate(clusters) {
   // Best corroborated first, then most recent — not harvest order, which is
   // only the sequence the feeds happened to answer in.
-  const ranked = [...clusters].sort((a, b) => {
+  const onBeat = clusters.filter((c) => !offBeat(c));
+  const ranked = [...onBeat].sort((a, b) => {
     const pa = a.provenance, pb = b.provenance;
     return (pb.country_count - pa.country_count)
       || (pb.independent_count - pa.independent_count)

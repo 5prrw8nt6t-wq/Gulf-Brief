@@ -95,7 +95,6 @@ export const SOURCES = [
       { url: 'https://www.theguardian.com/world/rss', scope: 'world' },
       { url: 'https://www.theguardian.com/world/middleeast/rss', scope: 'middle_east' },
       { url: 'https://www.theguardian.com/business/economics/rss', scope: 'economy' },
-      { url: 'https://www.theguardian.com/world/oil/rss', scope: 'economy' },
       { url: 'https://www.theguardian.com/world/ukraine/rss', scope: 'world' },
       { url: 'https://www.theguardian.com/world/sudan/rss', scope: 'world' },
       { url: 'https://www.theguardian.com/world/yemen/rss', scope: 'world' },
@@ -117,7 +116,6 @@ export const SOURCES = [
     home: 'https://www.aljazeera.com/',
     feeds: [
       { url: 'https://www.aljazeera.com/xml/rss/all.xml', scope: 'middle_east' },
-      { url: 'https://www.aljazeera.com/economy/rss/', scope: 'economy' },
     ],
     note: 'Qatari state-funded but editorially separate. Counted as independent; '
         + 'Qatar-related stories should not rest on this source alone.',
