@@ -56,6 +56,8 @@ export const SOURCES = [
     feeds: [
       { url: 'https://www.france24.com/en/middle-east/rss', scope: 'middle_east' },
       { url: 'https://www.france24.com/en/rss', scope: 'world' },
+      { url: 'https://www.france24.com/en/business-tech/rss', scope: 'economy' },
+      { url: 'https://www.france24.com/en/africa/rss', scope: 'world' },
     ],
   },
   {
@@ -65,6 +67,8 @@ export const SOURCES = [
     feeds: [
       { url: 'https://feeds.npr.org/1004/rss.xml', scope: 'world' },
       { url: 'https://feeds.npr.org/1006/rss.xml', scope: 'economy' },
+      { url: 'https://feeds.npr.org/1001/rss.xml', scope: 'world' },
+      { url: 'https://feeds.npr.org/1014/rss.xml', scope: 'world' },
     ],
   },
 
@@ -77,6 +81,10 @@ export const SOURCES = [
       { url: 'https://feeds.bbci.co.uk/news/world/rss.xml', scope: 'world' },
       { url: 'https://feeds.bbci.co.uk/news/world/middle_east/rss.xml', scope: 'middle_east' },
       { url: 'https://feeds.bbci.co.uk/news/business/rss.xml', scope: 'economy' },
+      { url: 'https://feeds.bbci.co.uk/news/world/africa/rss.xml', scope: 'world' },
+      { url: 'https://feeds.bbci.co.uk/news/world/asia/rss.xml', scope: 'world' },
+      { url: 'https://feeds.bbci.co.uk/news/world/europe/rss.xml', scope: 'world' },
+      { url: 'https://feeds.bbci.co.uk/news/business/economy/rss.xml', scope: 'economy' },
     ],
   },
   {
@@ -87,6 +95,10 @@ export const SOURCES = [
       { url: 'https://www.theguardian.com/world/rss', scope: 'world' },
       { url: 'https://www.theguardian.com/world/middleeast/rss', scope: 'middle_east' },
       { url: 'https://www.theguardian.com/business/economics/rss', scope: 'economy' },
+      { url: 'https://www.theguardian.com/world/oil/rss', scope: 'economy' },
+      { url: 'https://www.theguardian.com/world/ukraine/rss', scope: 'world' },
+      { url: 'https://www.theguardian.com/world/sudan/rss', scope: 'world' },
+      { url: 'https://www.theguardian.com/world/yemen/rss', scope: 'world' },
     ],
   },
   {
@@ -95,6 +107,8 @@ export const SOURCES = [
     home: 'https://www.dw.com/en/',
     feeds: [
       { url: 'https://rss.dw.com/rdf/rss-en-world', scope: 'world' },
+      { url: 'https://rss.dw.com/rdf/rss-en-bus', scope: 'economy' },
+      { url: 'https://rss.dw.com/atom/rss-en-all', scope: 'world' },
     ],
   },
   {
@@ -103,6 +117,7 @@ export const SOURCES = [
     home: 'https://www.aljazeera.com/',
     feeds: [
       { url: 'https://www.aljazeera.com/xml/rss/all.xml', scope: 'middle_east' },
+      { url: 'https://www.aljazeera.com/economy/rss/', scope: 'economy' },
     ],
     note: 'Qatari state-funded but editorially separate. Counted as independent; '
         + 'Qatar-related stories should not rest on this source alone.',

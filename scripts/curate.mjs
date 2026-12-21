@@ -155,7 +155,10 @@ function stubCurate(clusters) {
       || (b.items.length - a.items.length)
       || String(b.seed.published || '').localeCompare(String(a.seed.published || ''));
   });
-  const picked = ranked.slice(0, 18);
+  // No API key means no editorial judgement, so there is no good reason to
+  // throw away forty clustered stories to reach a tidy eighteen. Publish the
+  // lot, up to a sane ceiling: the reader filters, and the globe can carry them.
+  const picked = ranked.slice(0, Number(process.env.STUB_MAX_STORIES || 60));
   return {
     stories: picked.map((c) => {
       // No invented location. Where the gazetteer finds nothing the story goes

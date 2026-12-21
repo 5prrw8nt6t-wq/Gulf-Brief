@@ -57,8 +57,14 @@ async function fetchGdelt(query) {
   // GDELT is free and asks to be queried gently. One patient retry on a 429 costs
   // ten seconds and is the difference between an edition and an empty page.
   let res = await fetchText(url, { timeout: 40000, label: `gdelt:${query.id}` });
-  for (let attempt = 0; attempt < 3 && !res.ok; attempt++) {
-    await new Promise((r) => setTimeout(r, 10000 * (attempt + 1)));
+  // A 429 here is the shared runner's address being throttled, not us. Ten
+  // seconds was not enough: on GitHub three of four queries came back empty,
+  // which cost the brief its Reuters, AP and AFP coverage — the whole point of
+  // querying GDELT at all. Wait properly, and treat a non-JSON body as a 429,
+  // because that is what a throttled GDELT actually returns.
+  const throttled = (r) => !r.ok || !String(r.text || '').trimStart().startsWith('{');
+  for (let attempt = 0; attempt < 4 && throttled(res); attempt++) {
+    await new Promise((r) => setTimeout(r, 15000 * (attempt + 1)));
     res = await fetchText(url, { timeout: 40000, label: `gdelt:${query.id}` });
   }
   if (!res.ok) return { ...res, items: [] };
@@ -148,7 +154,13 @@ async function main() {
   }
 
   // ---- GDELT
+  // Sequential, with a gap: GDELT asks for roughly one query every five
+  // seconds and counts every client on the runner's address against the same
+  // budget. Firing four back to back is what produced the 429s.
+  let firstQuery = true;
   for (const q of GDELT_QUERIES) {
+    if (!firstQuery) await new Promise((r) => setTimeout(r, 8000));
+    firstQuery = false;
     const r = await fetchGdelt(q);
     health.push({ kind: 'gdelt', source: q.id, url: GDELT, ok: !!r.ok, count: r.items.length, error: r.error || null });
     for (const it of r.items) {
