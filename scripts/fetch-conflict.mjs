@@ -42,8 +42,13 @@ async function acledAuth() {
 
   const user = process.env.ACLED_USERNAME, pass = process.env.ACLED_PASSWORD;
   if (user && pass) {
+    // scope=authenticated is required and is not optional: without it ACLED
+    // issues a token happily and then answers every read with 403 "Access
+    // denied", which looks exactly like an unapproved account.
+    // acleddata.com/api-documentation/getting-started, read 21 Dec 2026.
     const body = new URLSearchParams({
-      username: user, password: pass, grant_type: 'password', client_id: 'acled',
+      username: user, password: pass, grant_type: 'password',
+      client_id: 'acled', scope: 'authenticated',
     });
     const res = await fetch(`${BASE}/oauth/token`, {
       method: 'POST', body,
