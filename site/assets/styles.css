@@ -441,3 +441,86 @@ html[data-lang="ar"] .reg-group > b { letter-spacing: 0; text-transform: none; }
   .stories-head { gap: 12px; }
   .filters { width: 100%; }
 }
+
+/* ─────────────────────────── the conflict map ───────────────────────────── */
+.ghost-link {
+  color: var(--ink-2); text-decoration: none; font-size: 13px;
+  padding: 7px 12px; border: 1px solid var(--surface-3); border-radius: 8px;
+  white-space: nowrap;
+}
+.ghost-link:hover { color: var(--ink); border-color: var(--ui); }
+
+.theatre-tabs { display: flex; gap: 8px; padding-top: 18px; }
+.theatre-tabs button {
+  background: var(--surface-1); color: var(--ink-2);
+  border: 1px solid var(--surface-3); border-radius: 999px;
+  padding: 8px 18px; font: inherit; font-size: 14px; cursor: pointer;
+}
+.theatre-tabs button.is-on { background: var(--surface-3); color: var(--ink); border-color: var(--ui); }
+.theatre-tabs button:focus-visible { outline: 2px solid var(--ui); outline-offset: 2px; }
+
+.panel-note { color: var(--ink-2); font-size: 13px; margin: 0 0 14px; }
+
+table.tally { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.tally th {
+  text-align: start; font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--ink-3); font-weight: 600; padding: 0 8px 8px 0; border-bottom: 1px solid var(--surface-3);
+}
+table.tally td { padding: 11px 8px 11px 0; border-bottom: 1px solid var(--surface-2); color: var(--ink); }
+table.tally td:first-child { white-space: normal; min-width: 120px; }
+table.tally .dot {
+  display: inline-block; width: 9px; height: 9px; border-radius: 50%;
+  margin-inline-end: 8px; vertical-align: baseline;
+}
+.net-up { color: var(--good-ink); font-weight: 700; }
+.net-down { color: var(--bad-ink); font-weight: 700; }
+
+.wk { display: inline-flex; align-items: flex-end; gap: 3px; height: 18px; }
+.wk i { display: block; width: 5px; border-radius: 1px; background: var(--ink-3); }
+.wk i.up { background: var(--good-ink); }
+.wk i.down { background: var(--bad-ink); }
+
+.caveat {
+  margin: 16px 0 0; padding: 12px 14px; border-radius: 10px;
+  background: var(--surface-2); border: 1px solid var(--surface-3);
+  color: var(--ink-2); font-size: 12.5px; line-height: 1.55;
+}
+.panel-empty .why { color: var(--ink-2); font-size: 12.5px; margin-top: 8px; }
+
+.pill-quiet { border-color: var(--surface-3); color: var(--ink-2); }
+.card .when { color: var(--ink-3); font-size: 12px; margin-inline-start: auto; }
+.card .took { color: var(--ink-2); font-size: 13px; margin: 4px 0 0; }
+.card .fatal { color: var(--bad-ink); font-size: 13px; margin: 4px 0 0; }
+.card .src-line { color: var(--ink-3); font-size: 12px; margin: 8px 0 0; }
+.card .src-line b { color: var(--ink-2); font-weight: 600; }
+
+/* Markers. A triangle for a place that changed hands, a dot for fighting: shape
+   carries the distinction, so it survives colour blindness and a grey print. */
+.mk-transfer {
+  width: 0; height: 0; background: none; border: none; padding: 0; cursor: pointer;
+  border-inline-start: 10px solid transparent; border-inline-end: 10px solid transparent;
+  border-bottom: 17px solid var(--mk, #e76624);
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--mk, #e76624) 70%, transparent));
+}
+.mk-battle {
+  width: calc(13px * var(--mk-scale, 1)); height: calc(13px * var(--mk-scale, 1));
+  border-radius: 50%; background: none; cursor: pointer; padding: 0;
+  border: 2px solid var(--ink-2);
+  box-shadow: 0 0 9px rgba(147, 163, 196, .55);
+}
+.mk-transfer:focus-visible, .mk-battle:focus-visible { outline: 2px solid var(--ui); outline-offset: 3px; }
+
+.lg-tri {
+  display: inline-block; width: 0; height: 0; margin-inline-end: 7px;
+  border-inline-start: 5px solid transparent; border-inline-end: 5px solid transparent;
+  border-bottom: 9px solid var(--ink-2);
+}
+.lg-dot.lg-grey { background: none; border: 1.5px solid var(--ink-3); }
+
+body.is-conflict .globe-stage { min-height: 560px; }
+
+@media (max-width: 680px) {
+  .theatre-tabs { padding-inline: 16px; }
+  table.tally { font-size: 13px; }
+  table.tally td:nth-child(5), table.tally th:nth-child(5) { display: none; }
+}

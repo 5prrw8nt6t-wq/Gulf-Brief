@@ -1,0 +1,73 @@
+/* Theatres of armed conflict the brief tracks daily, and the actor names used to
+ * read them. One rule governs this whole file: nothing here asserts who holds
+ * ground. No free, licensed source publishes verified front lines for Yemen or
+ * Sudan, and a painted map would look far more certain than the evidence is.
+ * What is counted instead is reported transfers of control — ACLED's own coding
+ * of a locality changing hands — which is a defensible measure of advance and
+ * retreat, and is labelled as such on the page. */
+
+export const THEATRES = [
+  {
+    key: 'yemen',
+    acled_country: 'Yemen',
+    iso: 'YE',
+    name: { en: 'Yemen', ar: 'اليمن' },
+    centre: { lat: 15.55, lng: 47.0, altitude: 0.55 },
+    // Read in this order; the first pattern that matches an ACLED actor string wins.
+    actors: [
+      { id: 'houthi', name: { en: 'Houthi forces (Ansar Allah)', ar: 'قوات الحوثيين (أنصار الله)' },
+        kind: 'non-state', match: /houthi|ansar allah/i },
+      { id: 'stc', name: { en: 'Southern Transitional Council', ar: 'المجلس الانتقالي الجنوبي' },
+        kind: 'non-state', match: /southern transitional council|\bstc\b|southern movement/i },
+      { id: 'giants', name: { en: 'Giants Brigades', ar: 'ألوية العمالقة' },
+        kind: 'non-state', match: /giants brigade|amalqa/i },
+      { id: 'govt', name: { en: 'Yemeni government forces', ar: 'القوات الحكومية اليمنية' },
+        kind: 'state', match: /military forces of yemen|presidential leadership council|hadi/i },
+      { id: 'coalition', name: { en: 'Saudi-led coalition', ar: 'التحالف بقيادة السعودية' },
+        kind: 'state', match: /military forces of saudi arabia|military forces of the united arab emirates/i },
+      { id: 'aqap', name: { en: 'AQAP', ar: 'تنظيم القاعدة في جزيرة العرب' },
+        kind: 'non-state', match: /aqap|al qaeda/i },
+      { id: 'is', name: { en: 'Islamic State', ar: 'تنظيم الدولة الإسلامية' },
+        kind: 'non-state', match: /islamic state/i },
+      { id: 'us_uk', name: { en: 'US and UK forces', ar: 'القوات الأمريكية والبريطانية' },
+        kind: 'state', match: /military forces of the united states|military forces of the united kingdom/i },
+    ],
+  },
+  {
+    key: 'sudan',
+    acled_country: 'Sudan',
+    iso: 'SD',
+    name: { en: 'Sudan', ar: 'السودان' },
+    centre: { lat: 15.2, lng: 30.0, altitude: 0.55 },
+    actors: [
+      { id: 'rsf', name: { en: 'Rapid Support Forces', ar: 'قوات الدعم السريع' },
+        kind: 'non-state', match: /rapid support forces|\brsf\b/i },
+      { id: 'saf', name: { en: 'Sudanese Armed Forces', ar: 'القوات المسلحة السودانية' },
+        kind: 'state', match: /military forces of sudan/i },
+      { id: 'joint_force', name: { en: 'Darfur joint force', ar: 'القوة المشتركة لدارفور' },
+        kind: 'non-state', match: /joint force|darfur joint/i },
+      { id: 'splmn', name: { en: 'SPLM-N', ar: 'الحركة الشعبية لتحرير السودان-شمال' },
+        kind: 'non-state', match: /splm-n|sudan people's liberation movement-north/i },
+      { id: 'shield', name: { en: 'Sudan Shield Forces', ar: 'قوات درع السودان' },
+        kind: 'non-state', match: /sudan shield/i },
+    ],
+  },
+];
+
+/* ACLED codes a locality changing hands as one of two sub-event types under
+ * Battles. In both, actor1 is the side that took the place and actor2 the side
+ * that lost it. That asymmetry is the whole basis of the advance/retreat count. */
+export const TRANSFER_SUBTYPES = new Set([
+  'Government regains territory',
+  'Non-state actor overtakes territory',
+]);
+
+export function actorIdFor(theatre, name) {
+  if (!name) return null;
+  for (const a of theatre.actors) if (a.match.test(name)) return a.id;
+  return null;
+}
+
+export function theatreByKey(key) {
+  return THEATRES.find((t) => t.key === key) || null;
+}

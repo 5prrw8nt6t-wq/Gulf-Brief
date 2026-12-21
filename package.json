@@ -7,9 +7,10 @@
     "fetch:markets": "node scripts/fetch-markets.mjs",
     "curate": "node scripts/curate.mjs",
     "build": "node scripts/build.mjs",
-    "brief": "npm run fetch:news && npm run fetch:markets && npm run curate && npm run build",
+    "brief": "npm run fetch:news && npm run fetch:markets && npm run fetch:conflict && npm run curate && npm run build",
     "vendor": "node scripts/vendor.mjs",
-    "serve": "node scripts/serve.mjs"
+    "serve": "node scripts/serve.mjs",
+    "fetch:conflict": "node scripts/fetch-conflict.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0"

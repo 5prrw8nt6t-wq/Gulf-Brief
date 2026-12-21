@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conflict Map — Yemen &amp; Sudan</title>
+<meta name="claude:search" content="A daily 3D map of the wars in Yemen and Sudan. A rotating globe marks places where control was reported to change hands and where fighting was reported, and a panel tallies, for each armed party over the last thirty days, how many places it took, how many it lost, and the net. It draws no front lines and claims no territory held, because no free source publishes a verified one. English and Arabic.">
+<meta name="description" content="Daily conflict map for Yemen and Sudan: reported transfers of control, advance and retreat by party, and reported fighting. No front lines are drawn.">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%23e76624' stroke-width='2'/%3E%3Cpath d='M3.6 16h24.8' stroke='%23e76624' stroke-width='1.4'/%3E%3Cpath d='M11 11l6 5-6 5z' fill='%23e76624'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body class="is-conflict">
+
+<a class="skip" href="#momentum" data-i18n="skipToTally">Skip to the tally</a>
+
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        <ellipse cx="16" cy="16" rx="5.5" ry="13" fill="none" stroke="currentColor" stroke-width="1"/>
+        <path d="M3.6 12h24.8M3.6 20h24.8" stroke="currentColor" stroke-width="1"/>
+      </svg>
+      <div class="brand-text">
+        <h1 data-i18n="conflictTitle">Conflict Map</h1>
+        <p class="brand-sub" data-i18n="conflictSub">Yemen · Sudan</p>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <a class="ghost-link" href="index.html" data-i18n="backToBrief">← Daily Brief</a>
+      <div class="lang-toggle" role="group" aria-label="Language">
+        <button type="button" data-setlang="en" class="is-on" lang="en">EN</button>
+        <button type="button" data-setlang="ar" lang="ar">ع</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<nav class="theatre-tabs wrap" id="theatre-tabs" aria-label="Theatre"></nav>
+
+<main>
+  <section class="hero wrap" aria-labelledby="map-heading">
+    <h2 id="map-heading" class="sr-only">Map</h2>
+    <div class="globe-stage" id="globe-stage">
+      <div class="globe-mount" id="globe-mount"></div>
+      <div class="globe-fallback" id="globe-fallback" hidden>
+        <p data-i18n="noWebgl">This browser cannot draw the map. The tally and the events below are unaffected.</p>
+      </div>
+      <button type="button" class="ghost-btn" id="globe-reset" data-i18n="recentre">Re-centre</button>
+      <div class="globe-legend" id="globe-legend"></div>
+    </div>
+
+    <aside class="panel" id="momentum" aria-labelledby="momentum-heading">
+      <h2 id="momentum-heading" data-i18n="momentumHeading">Advance and retreat</h2>
+      <p class="panel-note" id="momentum-note"></p>
+      <div id="momentum-table"></div>
+      <p class="caveat" id="theatre-caveat"></p>
+    </aside>
+  </section>
+
+  <section class="stories">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="events-heading" data-i18n="eventsHeading">Reported events</h2>
+      <div class="filters" id="event-filters" role="group"></div>
+    </div>
+    <ul class="story-list" id="event-list"></ul>
+  </div>
+  </section>
+
+  <section class="method">
+  <div class="wrap">
+    <h2 id="method-heading" data-i18n="methodHeading">How this map is made, and what it refuses to do</h2>
+    <ol class="rules">
+      <li data-i18n="cRule1">No front line is drawn and no territory is coloured in. No free, licensed source publishes a verified line of control for either war, and a painted map would look far more certain than the evidence behind it.</li>
+      <li data-i18n="cRule2">What is counted is a place <em>reported</em> to have changed hands. The count is of localities, not square kilometres, and a party can take ten villages while losing a city.</li>
+      <li data-i18n="cRule3">Every party's own claims are treated as its position, never as confirmation — on both sides, in both wars.</li>
+      <li data-i18n="cRule4">Each event carries the outlets that reported it, so a reader can weigh it rather than take it.</li>
+      <li data-i18n="cRule5">Silence is reported as silence. "No transfer reported" means none was reported, not that none happened; both wars have districts no reporter reaches.</li>
+    </ol>
+    <p class="source-line" id="attribution"></p>
+    <p class="source-line" id="conflict-health"></p>
+  </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap"><p id="built-stamp"></p></div>
+</footer>
+
+<script src="vendor/globe.gl.min.js"></script>
+<script src="assets/i18n.js"></script>
+<script src="assets/conflict-i18n.js"></script>
+<script src="assets/conflict.js"></script>
+</body>
+</html>

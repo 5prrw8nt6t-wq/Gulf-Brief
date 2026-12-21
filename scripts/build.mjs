@@ -10,6 +10,7 @@ import { SOURCES } from './lib/sources.mjs';
 const CURATED = process.env.CURATED_OUT || 'build/curated.json';
 const MARKETS = process.env.MARKETS_OUT || 'build/markets.json';
 const RAW = process.env.RAW_OUT || 'build/raw.json';
+const CONFLICT = process.env.CONFLICT_OUT || 'build/conflict.json';
 const DATA = 'data';
 const DIST = 'dist';
 
@@ -82,6 +83,19 @@ async function main() {
   }
   await fs.writeFile(path.join(DATA, 'archive.json'), JSON.stringify({ editions: archive }, null, 2));
 
+  // ---- the conflict map's own dated file, written only when that stage ran
+  const conflict = await readJson(CONFLICT);
+  let conflictLine = 'conflict map not built';
+  if (conflict) {
+    const cdir = path.join(DATA, 'conflict');
+    await fs.mkdir(cdir, { recursive: true });
+    await fs.writeFile(path.join(cdir, `${conflict.edition_date || date}.json`), JSON.stringify(conflict));
+    await fs.writeFile(path.join(cdir, 'latest.json'), JSON.stringify(conflict));
+    const live = (conflict.theatres || []).filter((t) => t.available);
+    const transfers = live.reduce((n, t) => n + (t.counts?.transfers || 0), 0);
+    conflictLine = `conflict map: ${live.length}/${(conflict.theatres || []).length} theatres, ${transfers} reported transfers`;
+  }
+
   // ---- dist
   await fs.rm(DIST, { recursive: true, force: true });
   await copyDir('site', DIST);
@@ -90,7 +104,7 @@ async function main() {
 
   console.log(`[build] edition ${date}: ${edition.stories.length} stories, `
     + `${edition.markets.filter((m) => m.available).length}/${edition.markets.length} market figures, `
-    + `${archive.length} editions in the archive -> ${DIST}/`);
+    + `${archive.length} editions in the archive, ${conflictLine} -> ${DIST}/`);
 }
 
 main().catch((e) => { console.error('[build] fatal', e); process.exit(1); });

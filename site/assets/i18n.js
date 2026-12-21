@@ -2,6 +2,7 @@
    written in both languages by the curation stage. */
 window.I18N = {
   en: {
+    toConflictMap: 'Conflict map →',
     skip: 'Skip to the stories',
     brand: 'Daily Brief',
     brandSub: 'Gulf · Middle East · Oman',
@@ -52,6 +53,7 @@ window.I18N = {
   },
 
   ar: {
+    toConflictMap: '← خريطة النزاع',
     skip: 'الانتقال إلى الأخبار',
     brand: 'الموجز اليومي',
     brandSub: 'الخليج · الشرق الأوسط · عُمان',
