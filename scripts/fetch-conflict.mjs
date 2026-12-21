@@ -19,7 +19,11 @@ import { muscatDate } from './lib/util.mjs';
 
 const OUT = 'build/conflict.json';
 const WINDOW_DAYS = Number(process.env.CONFLICT_WINDOW_DAYS || 30);
-const BASE = 'https://api.acleddata.com';
+// Verified against the live service on 21 Dec 2026: api.acleddata.com does not
+// resolve, which is why every build reported "fetch failed" rather than a
+// refused login. The token endpoint is acleddata.com/oauth/token (a wrong
+// password there answers invalid_grant) and reads are under /api.
+const BASE = 'https://acleddata.com';
 
 const iso = (d) => d.toISOString().slice(0, 10);
 
@@ -45,7 +49,16 @@ async function acledAuth() {
       method: 'POST', body,
       headers: { 'content-type': 'application/x-www-form-urlencoded' },
     });
-    if (!res.ok) throw new Error(`ACLED token request failed (${res.status})`);
+    if (!res.ok) {
+      // ACLED says why in the body, and the two causes need different fixes:
+      // a wrong password, or an account that has not been approved yet.
+      let detail = '';
+      try {
+        const j = await res.json();
+        detail = j.error_description || j.message || j.error || '';
+      } catch { /* a non-JSON body tells us nothing useful */ }
+      throw new Error(`ACLED refused the login (HTTP ${res.status})${detail ? `: ${detail}` : ''}`);
+    }
     const j = await res.json();
     if (!j.access_token) throw new Error('ACLED token response carried no access_token');
     return { kind: 'bearer', token: j.access_token };
@@ -67,7 +80,7 @@ async function fetchTheatre(theatre, auth, { from, to }) {
   if (auth.kind === 'bearer') headers.authorization = `Bearer ${auth.token}`;
   else { params.set('key', auth.key); params.set('email', auth.email); }
 
-  const res = await fetch(`${BASE}/acled/read?${params}`, { headers });
+  const res = await fetch(`${BASE}/api/acled/read?${params}`, { headers });
   if (!res.ok) throw new Error(`ACLED returned ${res.status} for ${theatre.acled_country}`);
   const body = await res.json();
   if (body.error) throw new Error(`ACLED: ${body.error?.message || JSON.stringify(body.error)}`);
@@ -223,7 +236,7 @@ async function main() {
         key: t.key, name: t.name, centre: t.centre, window_days: WINDOW_DAYS,
         available: false,
         reason: authError
-          ? `ACLED refused the credentials this build was given. ${authError}. ${credReport}`
+          ? `${authError} ${credReport}`
           : 'No ACLED credentials reached this build. Register free at '
               + 'acleddata.com/register, then add either ACLED_USERNAME and ACLED_PASSWORD, '
               + 'or ACLED_API_KEY and ACLED_EMAIL, under Settings -> Secrets and variables -> '
