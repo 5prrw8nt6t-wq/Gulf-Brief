@@ -203,7 +203,18 @@ export function digest(theatre, rows, windowDays) {
 
 async function main() {
   const { from, to } = windowDates(WINDOW_DAYS);
-  const auth = await acledAuth().catch((e) => { console.warn(`[conflict] ${e.message}`); return null; });
+  let authError = null;
+  const auth = await acledAuth().catch((e) => { authError = e.message; console.warn(`[conflict] ${e.message}`); return null; });
+
+  // Which of the credential variables actually arrived. Names only, never
+  // values: a secret whose name is misspelt in GitHub looks exactly like no
+  // secret at all, and that is the likeliest reason this page stays empty.
+  const CRED_NAMES = ['ACLED_OAUTH_TOKEN', 'ACLED_USERNAME', 'ACLED_PASSWORD', 'ACLED_API_KEY', 'ACLED_EMAIL'];
+  const present = CRED_NAMES.filter((n) => (process.env[n] || '').trim() !== '');
+  const credReport = present.length
+    ? `Set: ${present.join(', ')}. Missing: ${CRED_NAMES.filter((n) => !present.includes(n)).join(', ')}.`
+    : 'None of ACLED_OAUTH_TOKEN, ACLED_USERNAME, ACLED_PASSWORD, ACLED_API_KEY or ACLED_EMAIL reached the job.';
+  console.log(`[conflict] credentials — ${credReport}`);
 
   const theatres = [];
   for (const t of THEATRES) {
@@ -211,8 +222,12 @@ async function main() {
       theatres.push({
         key: t.key, name: t.name, centre: t.centre, window_days: WINDOW_DAYS,
         available: false,
-        reason: 'no ACLED credentials set — register free at acleddata.com/register and set '
-              + 'ACLED_OAUTH_TOKEN, or ACLED_USERNAME and ACLED_PASSWORD, or ACLED_API_KEY and ACLED_EMAIL',
+        reason: authError
+          ? `ACLED refused the credentials this build was given. ${authError}. ${credReport}`
+          : 'No ACLED credentials reached this build. Register free at '
+              + 'acleddata.com/register, then add either ACLED_USERNAME and ACLED_PASSWORD, '
+              + 'or ACLED_API_KEY and ACLED_EMAIL, under Settings -> Secrets and variables -> '
+              + `Actions. ${credReport}`,
         events: [], momentum: [], counts: { rows: 0, transfers: 0, battles: 0 },
       });
       continue;
