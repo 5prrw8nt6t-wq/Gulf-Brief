@@ -63,7 +63,11 @@ async function fetchGdelt(query) {
   // querying GDELT at all. Wait properly, and treat a non-JSON body as a 429,
   // because that is what a throttled GDELT actually returns.
   const throttled = (r) => !r.ok || !String(r.text || '').trimStart().startsWith('{');
-  for (let attempt = 0; attempt < 4 && throttled(res); attempt++) {
+  // One patient retry, not four. The page now queries GDELT from the reader's
+  // own browser, where the shared-runner rate limit does not apply, so waiting
+  // minutes here for a 429 that is about GitHub's address buys nothing and was
+  // pushing builds past twenty minutes.
+  for (let attempt = 0; attempt < 1 && throttled(res); attempt++) {
     await new Promise((r) => setTimeout(r, 15000 * (attempt + 1)));
     res = await fetchText(url, { timeout: 40000, label: `gdelt:${query.id}` });
   }
@@ -159,7 +163,7 @@ async function main() {
   // budget. Firing four back to back is what produced the 429s.
   let firstQuery = true;
   for (const q of GDELT_QUERIES) {
-    if (!firstQuery) await new Promise((r) => setTimeout(r, 8000));
+    if (!firstQuery) await new Promise((r) => setTimeout(r, 5000));
     firstQuery = false;
     const r = await fetchGdelt(q);
     health.push({ kind: 'gdelt', source: q.id, url: GDELT, ok: !!r.ok, count: r.items.length, error: r.error || null });
