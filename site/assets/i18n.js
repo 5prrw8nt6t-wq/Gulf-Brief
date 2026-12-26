@@ -3,6 +3,12 @@
 window.I18N = {
   en: {
     updated: 'Updated',
+    liveHeading: 'Live wire',
+    liveNote: 'Raw wire headlines, straight from the index, refreshed in your browser between editions. One source each, not cross-checked and not summarised — they carry no confidence badge because none has been earned yet. The brief below is the checked work.',
+    liveChecked: 'Checked',
+    liveChecking: 'Checking…',
+    liveThrottled: 'The wire index is rate-limiting us; showing the last results and retrying.',
+    liveEmpty: 'Nothing on the wire in the last three hours that is not already in the brief.',
     justNow: 'just now',
     minsAgo: '{n} min ago',
     hoursAgo: '{n} h ago',
@@ -61,6 +67,12 @@ window.I18N = {
 
   ar: {
     updated: 'حُدِّثت',
+    liveHeading: 'البرقيات المباشرة',
+    liveNote: 'عناوين وكالات خام، مباشرة من الفهرس، تُحدَّث في متصفحك بين النشرات. مصدر واحد لكل خبر، دون تدقيق متقاطع ودون تلخيص — ولا تحمل أي شارة ثقة لأنها لم تُستحق بعد. النشرة أدناه هي العمل المدقَّق.',
+    liveChecked: 'آخر تحقق',
+    liveChecking: 'جارٍ التحقق…',
+    liveThrottled: 'فهرس الوكالات يحدّ من طلباتنا؛ تُعرض آخر النتائج وتجري إعادة المحاولة.',
+    liveEmpty: 'لا جديد على البرقيات خلال الساعات الثلاث الماضية مما ليس في النشرة أصلًا.',
     justNow: 'الآن',
     minsAgo: 'قبل {n} دقيقة',
     hoursAgo: 'قبل {n} ساعة',

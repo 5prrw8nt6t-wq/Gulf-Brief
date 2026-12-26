@@ -596,3 +596,30 @@ tr.daily-row td { padding: 0 8px 12px 0; border-bottom: 1px solid var(--surface-
 .news-note { border-style: dashed; }
 .news-note p { color: var(--text-dim, #8aa0c6); margin: 0; font-size: .92rem; }
 .news-card h3 { font-size: 1rem; line-height: 1.35; }
+
+/* ───────────────────────────── live wire ────────────────────────────────────
+   Deliberately unlike a story card. The brief's cards are solid surfaces with
+   a coloured category dot and a confidence badge; these are flat ruled lines
+   with neither. A reader should never have to look twice to tell which is the
+   checked work. */
+.live { padding: 2rem 0 .5rem; }
+.live-head { display: flex; align-items: baseline; gap: .75rem; flex-wrap: wrap; }
+.live-head h2 { display: flex; align-items: center; gap: .5rem; margin: 0; font-size: 1.05rem;
+  letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim, #8aa0c6); }
+.live-stamp { font-size: .82rem; color: var(--text-dim, #8aa0c6); }
+.live-stamp.is-throttled { color: var(--warn, #ffc24d); }
+.live-note { margin: .5rem 0 1rem; max-width: 72ch; font-size: .88rem; line-height: 1.5;
+  color: var(--text-dim, #8aa0c6); }
+.live-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line, #1d2a47); }
+.live-item { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem 1rem;
+  padding: .6rem 0; border-bottom: 1px solid var(--line, #1d2a47); }
+.live-item a { color: var(--text, #e8eefc); text-decoration: none; flex: 1 1 24rem; line-height: 1.4; }
+.live-item a:hover, .live-item a:focus-visible { color: var(--ui, #5aa9ff); text-decoration: underline; }
+.live-meta { display: flex; align-items: center; gap: .5rem; font-size: .8rem;
+  color: var(--text-dim, #8aa0c6); white-space: nowrap; }
+.live-outlet { font-weight: 600; }
+.live-empty { padding: .9rem 0; color: var(--text-dim, #8aa0c6); font-size: .9rem; }
+@media (max-width: 620px) {
+  .live-item { gap: .25rem; }
+  .live-item a { flex: 1 1 100%; }
+}

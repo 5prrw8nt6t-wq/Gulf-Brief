@@ -27,6 +27,7 @@
     $$('[data-i18n]').forEach((el) => { el.innerHTML = window.t(el.dataset.i18n); });
     $$('[data-setlang]').forEach((b) => b.classList.toggle('is-on', b.dataset.setlang === state.lang));
     try { localStorage.setItem('brief-lang', state.lang); } catch {}
+    window.dispatchEvent(new CustomEvent('brief:lang', { detail: state.lang }));
     if (state.edition) renderAll();
   }
 
@@ -317,6 +318,8 @@
   }
 
   function renderAll() {
+    // The live wire must not repeat what the brief already carries.
+    window.dispatchEvent(new CustomEvent('brief:edition', { detail: state.edition }));
     renderFreshness();
     renderMarkets();
     renderOman();

@@ -5,7 +5,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { muscatDate, muscatStamp } from './lib/util.mjs';
-import { SOURCES } from './lib/sources.mjs';
+import { SOURCES, BLOCKED_HOSTS } from './lib/sources.mjs';
 import { THEATRES } from './lib/theatres.mjs';
 
 const CURATED = process.env.CURATED_OUT || 'build/curated.json';
@@ -83,6 +83,24 @@ async function main() {
     });
   }
   await fs.writeFile(path.join(DATA, 'archive.json'), JSON.stringify({ editions: archive }, null, 2));
+
+  // The live wire runs in the reader's browser and must apply the same editorial
+  // rules as the pipeline: approved outlets only, state agencies excluded. Rather
+  // than keep a second copy of the registry in page code, publish the registry.
+  const domainOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return null; } };
+  const allowed = {};
+  for (const s of SOURCES) {
+    for (const d of [domainOf(s.home), ...(s.feeds || []).map((f) => domainOf(f.url))]) {
+      if (d && !allowed[d]) {
+        allowed[d] = {
+          id: s.id, name: s.name, name_ar: s.name_ar || s.name,
+          country: s.country || null, tier: s.tier, independent: s.independent === true,
+        };
+      }
+    }
+  }
+  await fs.writeFile(path.join(DATA, 'sources.json'),
+    JSON.stringify({ allowed, blocked: BLOCKED_HOSTS }));
 
   // ---- the conflict map's own dated file, written only when that stage ran
   const conflict = await readJson(CONFLICT);
