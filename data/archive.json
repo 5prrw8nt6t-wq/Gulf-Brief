@@ -1,6 +1,13 @@
 {
   "editions": [
     {
+      "date": "2027-01-01",
+      "stories": 54,
+      "confirmed": 2,
+      "lead": "Diesel price reaches 330 baisas per litre for January 2027 in Oman",
+      "lead_ar": "Diesel price reaches 330 baisas per litre for January 2027 in Oman"
+    },
+    {
       "date": "2026-12-31",
       "stories": 54,
       "confirmed": 5,
